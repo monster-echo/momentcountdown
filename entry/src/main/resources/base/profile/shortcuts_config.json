@@ -1,0 +1,20 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "newEvent",
+      "label": "$string:shortcut_new",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "tech.zhongbei.momentcountdown",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "menuCode": "create"
+          }
+        }
+      ]
+    }
+  ]
+}

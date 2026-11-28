@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Import style -->
+  <link rel="stylesheet" href="../index.css" />
+  <link rel="stylesheet" href="../prettify.css" />
+  <!-- Import Vue 3 -->
+  <script src="../vue.global.prod.js"></script>
+  <!-- Import component library -->
+  <script src="../index.full.min.js"></script>
+  <script src="../prettify.js"></script>
+  <meta charset="UTF-8">
+  <title>Coverage</title>
+</head>
+
+<body>
+  <div id="app" class="common-layout">
+    <el-container>
+      <el-header>
+        <el-row :gutter="10">
+          <el-col :span="5">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <el-link type="primary" :href="relativeHome">
+                    <h2>&lt;</h2>
+                  </el-link>
+                </el-text></div>
+              <div><el-text class="mx-1 "><h2>{{title}}</h2></el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info"></el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.functions.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Functions</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.functions.covered}}/{{file.summary.functions.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.branches.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Branches</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.branches.covered}}/{{file.summary.branches.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.lines.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Lines</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.lines.covered}}/{{file.summary.lines.total}}</el-text></div>
+            </el-space>
+          </el-col>
+        </el-row>
+        <el-divider />
+      </el-header>
+      <el-main>
+        <el-row>
+        </el-row>
+        <pre>
+          <table class="coverage">
+            <tr>
+              <td class="line-count quiet">
+                <pre class="prettyprint lang-js">
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">41x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-yes">26x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">86x</span>
+<span class="cline-any cline-yes">86x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-yes">14x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">11x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-yes">19x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-yes">17x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">25x</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">10x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">9x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">6x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">12x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">7x</span>
+<span class="cline-any cline-yes">5x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">8x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">15x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">4x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">3x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-yes">1x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-yes">2x</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+                </pre>
+        </td>
+        <td class="text">
+          <pre class="prettyprint linenums lang-js">
+import { 
+  CountFromMode, 
+  CountdownEvent, 
+  DurationBreakdown, 
+  EventState, 
+  EventView, 
+  LeapDayRule 
+} from &#39;../common/Types&#39;; 
+import { 
+  SolarDate, 
+  clampLunarDate, 
+  fromDayNumber, 
+  lunarDateText, 
+  lunarToSolar, 
+  solarToLunar, 
+  toDayNumber 
+} from &#39;./LunarCalendar&#39;; 
+ 
+/** 
+ * 日期与重复规则：全部是纯函数，不依赖 ArkUI，页面、桌面卡片进程、代理提醒共用同一份口径。 
+ * 
+ * 天数一律用「本地自然日的公历日期 → UTC 日序」相减，不受时区、夏令时影响； 
+ * 「今天」由调用方按设备时区取好传入，方便测试与跨零点刷新。 
+ */ 
+ 
+const WEEKDAY_NAMES: string[] = [&#39;周日&#39;, &#39;周一&#39;, &#39;周二&#39;, &#39;周三&#39;, &#39;周四&#39;, &#39;周五&#39;, &#39;周六&#39;]; 
+ 
+export function todayLocal(): SolarDate { 
+  const now: Date = new Date(); 
+  const out: SolarDate = { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() }; 
+  return out; 
+} 
+ 
+export function parseDate(text: string): SolarDate { 
+  const parts: string[] = text.split(&#39;-&#39;); 
+  const out: SolarDate = { 
+    year: Number(parts[0]) || 1970, 
+    month: Number(parts[1]) || 1, 
+    day: Number(parts[2]) || 1 
+  }; 
+  return out; 
+} 
+ 
+export function formatDate(date: SolarDate): string { 
+  return `${date.year}-${pad2(date.month)}-${pad2(date.day)}`; 
+} 
+ 
+function pad2(value: number): string { 
+  return value &lt; 10 ? `0${value}` : `${value}`; 
+} 
+ 
+export function isLeapYear(year: number): boolean { 
+  return (year % 4 === 0 &amp;&amp; year % 100 !== 0) || year % 400 === 0; 
+} 
+ 
+export function daysInMonth(year: number, month: number): number { 
+  if (month === 2) { 
+    return isLeapYear(year) ? 29 : 28; 
+  } 
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31; 
+} 
+ 
+/** 0 = 周日 … 6 = 周六 */ 
+export function weekdayIndex(date: SolarDate): number { 
+  const dayNumber: number = toDayNumber(date); 
+  return ((dayNumber % 7) + 7 + 4) % 7; 
+} 
+ 
+/** 2026.12.20 周日 */ 
+export function formatDisplayDate(date: SolarDate): string { 
+  return `${date.year}.${pad2(date.month)}.${pad2(date.day)} ${WEEKDAY_NAMES[weekdayIndex(date)]}`; 
+} 
+ 
+/** 12月20日 周日（海报与卡片用，省去年份） */ 
+export function formatShortDate(date: SolarDate): string { 
+  return `${date.month}月${date.day}日 ${WEEKDAY_NAMES[weekdayIndex(date)]}`; 
+} 
+ 
+/** 给日期加 n 个月，日超出目标月时取该月最后一天。 */ 
+export function addMonths(date: SolarDate, n: number): SolarDate { 
+  const total: number = date.year * 12 + (date.month - 1) + n; 
+  const year: number = Math.floor(total / 12); 
+  const month: number = (total % 12) + 1; 
+  const out: SolarDate = { year: year, month: month, day: Math.min(date.day, daysInMonth(year, month)) }; 
+  return out; 
+} 
+ 
+export function diffDays(from: SolarDate, to: SolarDate): number { 
+  return toDayNumber(to) - toDayNumber(from); 
+} 
+ 
+/** 创建时间戳 → 当天零点的日期。 */ 
+export function dateOfTimestamp(ms: number): SolarDate { 
+  const date: Date = new Date(ms); 
+  const out: SolarDate = { year: date.getFullYear(), month: date.getMonth() + 1, day: date.getDate() }; 
+  return out; 
+} 
+ 
+/** 
+ * 解析「当前生效的目标日」。 
+ * - none：就是库里那天； 
+ * - weekly / monthly：今天或之后的最近一次； 
+ * - yearly：今年起第一次 ≥ 今天的日期（起始年不早于原始日期所在年）。 
+ *   2 月 29 日按 leapDayRule 回退；农历按农历年逐年换算，闰月 / 三十遇小月自动兜底。 
+ */ 
+export function resolveOccurrence(event: CountdownEvent, today: SolarDate, leapDayRule: LeapDayRule): SolarDate { 
+  const base: SolarDate = parseDate(event.targetDate); 
+  if (event.direction === &#39;up&#39; || event.repeat === &#39;none&#39;) { 
+    return base; 
+  } 
+  const todayNumber: number = toDayNumber(today); 
+  const baseNumber: number = toDayNumber(base); 
+  if (baseNumber &gt;= todayNumber) { 
+    return base; 
+  } 
+  if (event.repeat === &#39;weekly&#39;) { 
+    const overdue: number = (todayNumber - baseNumber) % 7; 
+    return fromDayNumber(todayNumber + (7 - overdue) % 7); 
+  } 
+  if (event.repeat === &#39;monthly&#39;) { 
+    let year: number = today.year; 
+    let month: number = today.month; 
+    for (let i: number = 0; i &lt; 24; i++) { 
+      const candidate: SolarDate = { 
+        year: year, 
+        month: month, 
+        day: Math.min(base.day, daysInMonth(year, month)) 
+      }; 
+      if (toDayNumber(candidate) &gt;= todayNumber) { 
+        return candidate; 
+      } 
+      month++; 
+      if (month &gt; 12) { 
+        month = 1; 
+        year++; 
+      } 
+    } 
+    return base; 
+  } 
+  // yearly 
+  if (event.isLunar) { 
+    const lunarToday = solarToLunar(today); 
+    let lunarYear: number = Math.max(lunarToday ? lunarToday.year : today.year, event.lunarYear); 
+    for (let i: number = 0; i &lt; 4; i++) { 
+      const target = clampLunarDate( 
+        { year: lunarYear, month: event.lunarMonth, day: event.lunarDay, isLeap: event.isLeapMonth }, lunarYear); 
+      const solar = lunarToSolar(target); 
+      if (solar &amp;&amp; toDayNumber(solar) &gt;= todayNumber) { 
+        return solar; 
+      } 
+      lunarYear++; 
+    } 
+    return base; 
+  } 
+  for (let i: number = 0; i &lt; 4; i++) { 
+    const year: number = Math.max(today.year + i, base.year); 
+    if (base.month === 2 &amp;&amp; base.day === 29 &amp;&amp; !isLeapYear(year)) { 
+      const candidate: SolarDate = leapDayRule === &#39;mar1&#39; 
+        ? { year: year, month: 3, day: 1 } 
+        : { year: year, month: 2, day: 28 }; 
+      if (toDayNumber(candidate) &gt;= todayNumber) { 
+        return candidate; 
+      } 
+      continue; 
+    } 
+    const candidate: SolarDate = { year: year, month: base.month, day: base.day }; 
+    if (toDayNumber(candidate) &gt;= todayNumber) { 
+      return candidate; 
+    } 
+  } 
+  return base; 
+} 
+ 
+/** 
+ * 正数日的时间拆解（按日历算，不是 30.44 的近似值）。 
+ * 2025-07-05 → 2026-07-04 是 0 年 11 个月 29 天；→ 2026-07-05 才满 1 年。 
+ */ 
+export function breakdownDuration(base: SolarDate, today: SolarDate, days: number): DurationBreakdown { 
+  let years: number = Math.max(0, today.year - base.year); 
+  while (years &gt; 0 &amp;&amp; diffDays(addMonths(base, years * 12), today) &lt; 0) { 
+    years--; 
+  } 
+  let months: number = 0; 
+  while (months &lt; 11 &amp;&amp; diffDays(addMonths(base, years * 12 + months + 1), today) &gt;= 0) { 
+    months++; 
+  } 
+  const out: DurationBreakdown = { 
+    days: days, 
+    weeks: Math.floor(days / 7), 
+    weekRemainder: days % 7, 
+    totalMonths: years * 12 + months, 
+    years: years, 
+    months: months 
+  }; 
+  return out; 
+} 
+ 
+/** 把事件算成页面与卡片直接展示的视图。 */ 
+export function computeView(event: CountdownEvent, today: SolarDate, countFrom: CountFromMode, 
+  leapDayRule: LeapDayRule): EventView { 
+  const base: SolarDate = parseDate(event.targetDate); 
+  const occurrence: SolarDate = resolveOccurrence(event, today, leapDayRule); 
+  const todayNumber: number = toDayNumber(today); 
+  const baseNumber: number = toDayNumber(base); 
+  const occurrenceNumber: number = toDayNumber(occurrence); 
+  let state: EventState = &#39;future&#39;; 
+  let days: number = 0; 
+  let captionText: string = &#39;&#39;; 
+  if (event.direction === &#39;up&#39;) { 
+    if (todayNumber &lt; baseNumber) { 
+      state = &#39;upPending&#39;; 
+      days = baseNumber - todayNumber; 
+      captionText = &#39;还有 · 天&#39;; 
+    } else { 
+      state = &#39;up&#39;; 
+      days = todayNumber - baseNumber + (countFrom === &#39;day1&#39; ? 1 : 0); 
+      captionText = &#39;已经 · 天&#39;; 
+    } 
+  } else { 
+    days = occurrenceNumber - todayNumber; 
+    if (days &gt; 0) { 
+      state = &#39;future&#39;; 
+      captionText = &#39;还有 · 天&#39;; 
+    } else if (days === 0) { 
+      state = &#39;today&#39;; 
+      days = 0; 
+      captionText = &#39;&#39;; 
+    } else { 
+      state = &#39;past&#39;; 
+      days = -days; 
+      captionText = &#39;已过 · 可转正数&#39;; 
+    } 
+  } 
+  const numberText: string = state === &#39;today&#39; ? &#39;今天&#39; : `${days}`; 
+  const lunarOfOccurrence = event.isLunar ? solarToLunar(occurrence) : null; 
+  const lunarText: string = lunarOfOccurrence ? lunarDateText(lunarOfOccurrence) : &#39;&#39;; 
+  const dateText: string = formatDisplayDate(occurrence) + (lunarText ? ` · ${lunarText}` : &#39;&#39;); 
+  let occurrenceIndex: number = 0; 
+  if (event.repeat === &#39;yearly&#39;) { 
+    if (event.direction === &#39;up&#39;) { 
+      occurrenceIndex = breakdownDuration(base, today, Math.max(0, todayNumber - baseNumber)).years + 1; 
+    } else if (event.isLunar) { 
+      occurrenceIndex = (lunarOfOccurrence ? lunarOfOccurrence.year : event.lunarYear) - event.lunarYear + 1; 
+    } else { 
+      occurrenceIndex = occurrence.year - base.year + 1; 
+    } 
+  } 
+  const createdDate: SolarDate = dateOfTimestamp(event.createdAt); 
+  const totalDays: number = occurrenceNumber - toDayNumber(createdDate); 
+  const elapsedDays: number = todayNumber - toDayNumber(createdDate); 
+  let progressPercent: number = 0; 
+  if (event.repeat === &#39;none&#39; &amp;&amp; totalDays &gt; 0) { 
+    progressPercent = Math.max(0, Math.min(100, Math.round(elapsedDays * 100 / totalDays))); 
+  } 
+  const view: EventView = { 
+    event: event, 
+    occurrence: occurrence, 
+    base: base, 
+    state: state, 
+    days: days, 
+    numberText: numberText, 
+    unitText: &#39;天&#39;, 
+    captionText: captionText, 
+    dateText: dateText, 
+    lunarText: lunarText, 
+    occurrenceIndex: occurrenceIndex, 
+    progressPercent: progressPercent, 
+    elapsedDays: elapsedDays, 
+    totalDays: totalDays 
+  }; 
+  return view; 
+} 
+ 
+/** 列表排序：置顶在前；其后按生效日期由近到远，已过期排最后，正数日按起始日由近到远。 */ 
+export function compareEvents(a: EventView, b: EventView): number { 
+  const pa: number = a.event.pinned ? 0 : 1; 
+  const pb: number = b.event.pinned ? 0 : 1; 
+  if (pa !== pb) { 
+    return pa - pb; 
+  } 
+  if (a.event.sortOrder !== b.event.sortOrder &amp;&amp; (a.event.sortOrder !== 0 || b.event.sortOrder !== 0)) { 
+    const sa: number = a.event.sortOrder === 0 ? 1e9 : a.event.sortOrder; 
+    const sb: number = b.event.sortOrder === 0 ? 1e9 : b.event.sortOrder; 
+    return sa - sb; 
+  } 
+  const wa: number = a.state === &#39;past&#39; ? 1e9 + a.days : a.state === &#39;today&#39; ? -1 : toDayNumber(a.occurrence); 
+  const wb: number = b.state === &#39;past&#39; ? 1e9 + b.days : b.state === &#39;today&#39; ? -1 : toDayNumber(b.occurrence); 
+  if (wa !== wb) { 
+    return wa - wb; 
+  } 
+  return b.event.createdAt - a.event.createdAt; 
+} 
+
+              </pre>
+        </td>
+        </tr>
+        </table>
+        </pre>
+      </el-main>
+      <el-footer align="middle" class="footer">
+        Code coverage generated by <el-link href="https://github.com/SMAT-Lab/bjc" type="primary"
+          target="_blank">bjc</el-link> at {{date}}
+      </el-footer>
+    </el-container>
+  </div>
+</body>
+
+<script>
+  const App = {
+    data() {
+      return {"date":"Sat Nov 28 2026 10:48:22 GMT+0800 (China Standard Time)","file":{"version":"bjc v1.0.0","versionCode":10000,"path":"/Users/echo/workspace/arkts/moment-countdown/entry/src/main/ets/model/DateCalc.ets","hash":"618ff0b0ca67a13ac5b0c6e48d0976fe07bc546dbadafe30637ec48e4e641b3e","lineCnt":293,"count":0,"projectPath":"/Users/echo/workspace/arkts/moment-countdown","projectPathHash":"941752574af3fb97429f73ed07ab3bee28f6e5d49b99b92dbd5c5c8bcd1759bf","functions":[{"name":"todayLocal","count":0,"regions":[{"startLoc":{"line":28,"col":1},"endLoc":{"line":32,"col":2},"count":0,"ignored":0},{"startLoc":{"line":29,"col":3},"endLoc":{"line":32,"col":2},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":0},{"name":"parseDate","count":41,"regions":[{"startLoc":{"line":34,"col":1},"endLoc":{"line":42,"col":2},"count":41,"ignored":0},{"startLoc":{"line":35,"col":3},"endLoc":{"line":42,"col":2},"count":41,"ignored":0}],"branches":[],"ignored":0,"index":1},{"name":"formatDate","count":26,"regions":[{"startLoc":{"line":44,"col":1},"endLoc":{"line":46,"col":2},"count":26,"ignored":0},{"startLoc":{"line":45,"col":3},"endLoc":{"line":46,"col":2},"count":26,"ignored":0}],"branches":[],"ignored":0,"index":2},{"name":"pad2","count":86,"regions":[{"startLoc":{"line":48,"col":1},"endLoc":{"line":50,"col":2},"count":86,"ignored":0},{"startLoc":{"line":49,"col":3},"endLoc":{"line":50,"col":2},"count":86,"ignored":0}],"branches":[{"startLoc":{"line":49,"col":10},"endLoc":{"line":49,"col":47},"trueCount":30,"falseCount":56,"group":[],"ignored":0}],"ignored":0,"index":3},{"name":"isLeapYear","count":14,"regions":[{"startLoc":{"line":52,"col":1},"endLoc":{"line":54,"col":2},"count":14,"ignored":0},{"startLoc":{"line":53,"col":3},"endLoc":{"line":54,"col":2},"count":14,"ignored":0}],"branches":[],"ignored":0,"index":4},{"name":"daysInMonth","count":11,"regions":[{"startLoc":{"line":56,"col":1},"endLoc":{"line":61,"col":2},"count":11,"ignored":0},{"startLoc":{"line":57,"col":20},"endLoc":{"line":59,"col":4},"count":6,"ignored":0},{"startLoc":{"line":60,"col":3},"endLoc":{"line":61,"col":2},"count":5,"ignored":0}],"branches":[{"startLoc":{"line":57,"col":7},"endLoc":{"line":57,"col":18},"trueCount":6,"falseCount":5,"group":[],"ignored":0},{"startLoc":{"line":58,"col":12},"endLoc":{"line":58,"col":38},"trueCount":2,"falseCount":4,"group":[],"ignored":0},{"startLoc":{"line":60,"col":10},"endLoc":{"line":60,"col":77},"trueCount":3,"falseCount":2,"group":[],"ignored":0}],"ignored":0,"index":5},{"name":"weekdayIndex","count":19,"regions":[{"startLoc":{"line":64,"col":1},"endLoc":{"line":67,"col":2},"count":19,"ignored":0},{"startLoc":{"line":65,"col":3},"endLoc":{"line":67,"col":2},"count":19,"ignored":0}],"branches":[],"ignored":0,"index":6},{"name":"formatDisplayDate","count":17,"regions":[{"startLoc":{"line":70,"col":1},"endLoc":{"line":72,"col":2},"count":17,"ignored":0},{"startLoc":{"line":71,"col":3},"endLoc":{"line":72,"col":2},"count":17,"ignored":0}],"branches":[],"ignored":0,"index":7},{"name":"formatShortDate","count":0,"regions":[{"startLoc":{"line":75,"col":1},"endLoc":{"line":77,"col":2},"count":0,"ignored":0},{"startLoc":{"line":76,"col":3},"endLoc":{"line":77,"col":2},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":8},{"name":"addMonths","count":4,"regions":[{"startLoc":{"line":80,"col":1},"endLoc":{"line":86,"col":2},"count":4,"ignored":0},{"startLoc":{"line":81,"col":3},"endLoc":{"line":86,"col":2},"count":4,"ignored":0}],"branches":[],"ignored":0,"index":9},{"name":"diffDays","count":2,"regions":[{"startLoc":{"line":88,"col":1},"endLoc":{"line":90,"col":2},"count":2,"ignored":0},{"startLoc":{"line":89,"col":3},"endLoc":{"line":90,"col":2},"count":2,"ignored":0}],"branches":[],"ignored":0,"index":10},{"name":"dateOfTimestamp","count":15,"regions":[{"startLoc":{"line":93,"col":1},"endLoc":{"line":97,"col":2},"count":15,"ignored":0},{"startLoc":{"line":94,"col":3},"endLoc":{"line":97,"col":2},"count":15,"ignored":0}],"branches":[],"ignored":0,"index":11},{"name":"resolveOccurrence","count":25,"regions":[{"startLoc":{"line":106,"col":1},"endLoc":{"line":172,"col":2},"count":25,"ignored":0},{"startLoc":{"line":120,"col":35},"endLoc":{"line":139,"col":4},"count":3,"ignored":0},{"startLoc":{"line":155,"col":3},"endLoc":{"line":170,"col":4},"count":6,"ignored":0},{"startLoc":{"line":123,"col":5},"endLoc":{"line":137,"col":6},"count":3,"ignored":0},{"startLoc":{"line":141,"col":22},"endLoc":{"line":154,"col":4},"count":3,"ignored":0},{"startLoc":{"line":144,"col":5},"endLoc":{"line":152,"col":6},"count":3,"ignored":0},{"startLoc":{"line":157,"col":67},"endLoc":{"line":165,"col":6},"count":4,"ignored":0},{"startLoc":{"line":116,"col":34},"endLoc":{"line":119,"col":4},"count":1,"ignored":0},{"startLoc":{"line":133,"col":23},"endLoc":{"line":136,"col":8},"count":0,"ignored":0},{"startLoc":{"line":108,"col":60},"endLoc":{"line":110,"col":4},"count":15,"ignored":0},{"startLoc":{"line":113,"col":34},"endLoc":{"line":115,"col":4},"count":0,"ignored":0},{"startLoc":{"line":129,"col":50},"endLoc":{"line":131,"col":8},"count":3,"ignored":0},{"startLoc":{"line":148,"col":55},"endLoc":{"line":150,"col":8},"count":3,"ignored":0},{"startLoc":{"line":161,"col":50},"endLoc":{"line":163,"col":8},"count":2,"ignored":0},{"startLoc":{"line":167,"col":48},"endLoc":{"line":169,"col":6},"count":1,"ignored":0},{"startLoc":{"line":171,"col":3},"endLoc":{"line":172,"col":2},"count":0,"ignored":0},{"startLoc":{"line":138,"col":5},"endLoc":{"line":139,"col":4},"count":0,"ignored":0},{"startLoc":{"line":153,"col":5},"endLoc":{"line":154,"col":4},"count":0,"ignored":0},{"startLoc":{"line":151,"col":7},"endLoc":{"line":152,"col":6},"count":0,"ignored":0},{"startLoc":{"line":164,"col":7},"endLoc":{"line":165,"col":6},"count":2,"ignored":0}],"branches":[{"startLoc":{"line":108,"col":7},"endLoc":{"line":108,"col":58},"trueCount":15,"falseCount":10,"group":[],"ignored":0},{"startLoc":{"line":113,"col":7},"endLoc":{"line":113,"col":32},"trueCount":0,"falseCount":10,"group":[],"ignored":0},{"startLoc":{"line":116,"col":7},"endLoc":{"line":116,"col":32},"trueCount":1,"falseCount":9,"group":[],"ignored":0},{"startLoc":{"line":120,"col":7},"endLoc":{"line":120,"col":33},"trueCount":3,"falseCount":6,"group":[],"ignored":0},{"startLoc":{"line":129,"col":11},"endLoc":{"line":129,"col":48},"trueCount":3,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":133,"col":11},"endLoc":{"line":133,"col":21},"trueCount":0,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":141,"col":7},"endLoc":{"line":141,"col":20},"trueCount":3,"falseCount":3,"group":[],"ignored":0},{"startLoc":{"line":143,"col":38},"endLoc":{"line":143,"col":79},"trueCount":3,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":148,"col":11},"endLoc":{"line":148,"col":53},"trueCount":3,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":157,"col":9},"endLoc":{"line":157,"col":65},"trueCount":4,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":158,"col":36},"endLoc":{"line":160,"col":44},"trueCount":2,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":161,"col":11},"endLoc":{"line":161,"col":48},"trueCount":2,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":167,"col":9},"endLoc":{"line":167,"col":46},"trueCount":1,"falseCount":1,"group":[],"ignored":0}],"ignored":0,"index":12},{"name":"breakdownDuration","count":0,"regions":[{"startLoc":{"line":178,"col":1},"endLoc":{"line":196,"col":2},"count":0,"ignored":0},{"startLoc":{"line":187,"col":3},"endLoc":{"line":196,"col":2},"count":0,"ignored":0},{"startLoc":{"line":180,"col":3},"endLoc":{"line":182,"col":4},"count":0,"ignored":0},{"startLoc":{"line":184,"col":3},"endLoc":{"line":186,"col":4},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":13},{"name":"computeView","count":15,"regions":[{"startLoc":{"line":199,"col":1},"endLoc":{"line":272,"col":2},"count":15,"ignored":0},{"startLoc":{"line":255,"col":3},"endLoc":{"line":272,"col":2},"count":15,"ignored":0},{"startLoc":{"line":219,"col":10},"endLoc":{"line":233,"col":4},"count":12,"ignored":0},{"startLoc":{"line":209,"col":33},"endLoc":{"line":219,"col":4},"count":3,"ignored":0},{"startLoc":{"line":224,"col":12},"endLoc":{"line":232,"col":6},"count":5,"ignored":0},{"startLoc":{"line":239,"col":34},"endLoc":{"line":247,"col":4},"count":2,"ignored":0},{"startLoc":{"line":210,"col":35},"endLoc":{"line":214,"col":6},"count":1,"ignored":0},{"startLoc":{"line":214,"col":12},"endLoc":{"line":218,"col":6},"count":2,"ignored":0},{"startLoc":{"line":224,"col":28},"endLoc":{"line":228,"col":6},"count":2,"ignored":0},{"startLoc":{"line":228,"col":12},"endLoc":{"line":232,"col":6},"count":3,"ignored":0},{"startLoc":{"line":242,"col":12},"endLoc":{"line":246,"col":6},"count":2,"ignored":0},{"startLoc":{"line":221,"col":19},"endLoc":{"line":224,"col":6},"count":7,"ignored":0},{"startLoc":{"line":240,"col":35},"endLoc":{"line":242,"col":6},"count":0,"ignored":0},{"startLoc":{"line":242,"col":31},"endLoc":{"line":244,"col":6},"count":1,"ignored":0},{"startLoc":{"line":244,"col":12},"endLoc":{"line":246,"col":6},"count":1,"ignored":0},{"startLoc":{"line":252,"col":49},"endLoc":{"line":254,"col":4},"count":8,"ignored":0}],"branches":[{"startLoc":{"line":209,"col":7},"endLoc":{"line":209,"col":31},"trueCount":3,"falseCount":12,"group":[],"ignored":0},{"startLoc":{"line":210,"col":9},"endLoc":{"line":210,"col":33},"trueCount":1,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":216,"col":42},"endLoc":{"line":216,"col":70},"trueCount":1,"falseCount":1,"group":[],"ignored":0},{"startLoc":{"line":221,"col":9},"endLoc":{"line":221,"col":17},"trueCount":7,"falseCount":5,"group":[],"ignored":0},{"startLoc":{"line":224,"col":16},"endLoc":{"line":224,"col":26},"trueCount":2,"falseCount":3,"group":[],"ignored":0},{"startLoc":{"line":234,"col":30},"endLoc":{"line":234,"col":66},"trueCount":2,"falseCount":13,"group":[],"ignored":0},{"startLoc":{"line":235,"col":29},"endLoc":{"line":235,"col":76},"trueCount":1,"falseCount":14,"group":[],"ignored":0},{"startLoc":{"line":236,"col":29},"endLoc":{"line":236,"col":86},"trueCount":1,"falseCount":14,"group":[],"ignored":0},{"startLoc":{"line":237,"col":61},"endLoc":{"line":237,"col":95},"trueCount":1,"falseCount":14,"group":[],"ignored":0},{"startLoc":{"line":239,"col":7},"endLoc":{"line":239,"col":32},"trueCount":2,"falseCount":13,"group":[],"ignored":0},{"startLoc":{"line":240,"col":9},"endLoc":{"line":240,"col":33},"trueCount":0,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":242,"col":16},"endLoc":{"line":242,"col":29},"trueCount":1,"falseCount":1,"group":[],"ignored":0},{"startLoc":{"line":243,"col":26},"endLoc":{"line":243,"col":86},"trueCount":1,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":252,"col":7},"endLoc":{"line":252,"col":47},"trueCount":8,"falseCount":7,"group":[],"ignored":0}],"ignored":0,"index":14},{"name":"compareEvents","count":4,"regions":[{"startLoc":{"line":275,"col":1},"endLoc":{"line":292,"col":2},"count":4,"ignored":0},{"startLoc":{"line":281,"col":104},"endLoc":{"line":285,"col":4},"count":1,"ignored":0},{"startLoc":{"line":278,"col":18},"endLoc":{"line":280,"col":4},"count":1,"ignored":0},{"startLoc":{"line":288,"col":18},"endLoc":{"line":290,"col":4},"count":2,"ignored":0},{"startLoc":{"line":291,"col":3},"endLoc":{"line":292,"col":2},"count":0,"ignored":0}],"branches":[{"startLoc":{"line":276,"col":22},"endLoc":{"line":276,"col":44},"trueCount":1,"falseCount":3,"group":[],"ignored":0},{"startLoc":{"line":277,"col":22},"endLoc":{"line":277,"col":44},"trueCount":0,"falseCount":4,"group":[],"ignored":0},{"startLoc":{"line":278,"col":7},"endLoc":{"line":278,"col":16},"trueCount":1,"falseCount":3,"group":[],"ignored":0},{"startLoc":{"line":281,"col":7},"endLoc":{"line":281,"col":102},"trueCount":1,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":282,"col":24},"endLoc":{"line":282,"col":73},"trueCount":0,"falseCount":1,"group":[],"ignored":0},{"startLoc":{"line":283,"col":24},"endLoc":{"line":283,"col":73},"trueCount":0,"falseCount":1,"group":[],"ignored":0},{"startLoc":{"line":286,"col":22},"endLoc":{"line":286,"col":110},"trueCount":1,"falseCount":1,"group":[],"ignored":0},{"startLoc":{"line":286,"col":58},"endLoc":{"line":286,"col":110},"trueCount":1,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":287,"col":22},"endLoc":{"line":287,"col":110},"trueCount":0,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":287,"col":58},"endLoc":{"line":287,"col":110},"trueCount":0,"falseCount":2,"group":[],"ignored":0},{"startLoc":{"line":288,"col":7},"endLoc":{"line":288,"col":16},"trueCount":2,"falseCount":0,"group":[],"ignored":0}],"ignored":0,"index":15}],"exeLine":{"0":2,"1":3,"2":4,"3":5,"4":6,"5":7,"6":8,"7":9,"8":10,"9":11,"10":12,"11":13,"12":14,"13":15,"14":16,"15":17,"16":26,"17":28,"18":29,"19":30,"20":31,"21":34,"22":35,"23":36,"24":37,"25":38,"26":39,"27":41,"28":44,"29":45,"30":48,"31":49,"32":52,"33":53,"34":56,"35":57,"36":58,"37":60,"38":64,"39":65,"40":66,"41":70,"42":71,"43":75,"44":76,"45":80,"46":81,"47":82,"48":83,"49":84,"50":85,"51":88,"52":89,"53":93,"54":94,"55":95,"56":96,"57":106,"58":107,"59":108,"60":109,"61":111,"62":112,"63":113,"64":114,"65":116,"66":117,"67":118,"68":120,"69":121,"70":122,"71":123,"72":124,"73":125,"74":126,"75":127,"76":129,"77":130,"78":132,"79":133,"80":134,"81":135,"82":138,"83":141,"84":142,"85":143,"86":144,"87":145,"88":146,"89":147,"90":148,"91":149,"92":151,"93":153,"94":155,"95":156,"96":157,"97":158,"98":159,"99":160,"100":161,"101":162,"102":164,"103":166,"104":167,"105":168,"106":171,"107":178,"108":179,"109":180,"110":181,"111":183,"112":184,"113":185,"114":187,"115":188,"116":189,"117":190,"118":191,"119":192,"120":193,"121":195,"122":199,"123":200,"124":201,"125":202,"126":203,"127":204,"128":205,"129":206,"130":207,"131":208,"132":209,"133":210,"134":211,"135":212,"136":213,"137":214,"138":215,"139":216,"140":217,"141":219,"142":220,"143":221,"144":222,"145":223,"146":224,"147":225,"148":226,"149":227,"150":228,"151":229,"152":230,"153":231,"154":234,"155":235,"156":236,"157":237,"158":238,"159":239,"160":240,"161":241,"162":242,"163":243,"164":244,"165":245,"166":248,"167":249,"168":250,"169":251,"170":252,"171":253,"172":255,"173":256,"174":257,"175":258,"176":259,"177":260,"178":261,"179":262,"180":263,"181":264,"182":265,"183":266,"184":267,"185":268,"186":269,"187":271,"188":275,"189":276,"190":277,"191":278,"192":279,"193":281,"194":282,"195":283,"196":284,"197":286,"198":287,"199":288,"200":289,"201":291},"summary":{"lines":{"total":185,"covered":154,"pct":83.24,"executedLineCount":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,-1,41,41,41,41,41,41,-1,41,-1,-1,26,26,-1,-1,86,86,-1,-1,14,14,-1,-1,11,11,6,-1,5,-1,-1,-1,19,19,19,-1,-1,-1,17,17,-1,-1,-1,0,0,-1,-1,-1,4,4,4,4,4,4,-1,-1,2,2,-1,-1,-1,15,15,15,15,-1,-1,-1,-1,-1,-1,-1,-1,-1,25,25,25,15,-1,25,25,10,0,-1,10,1,1,-1,9,3,3,3,3,3,3,3,-1,3,3,-1,3,0,0,0,-1,-1,0,-1,-1,6,3,3,3,3,3,3,3,3,-1,0,-1,0,-1,6,6,6,4,4,4,4,2,-1,2,-1,6,2,1,-1,-1,0,-1,-1,-1,-1,-1,-1,0,0,0,0,-1,0,0,0,-1,0,0,0,0,0,0,0,-1,0,-1,-1,-1,15,15,15,15,15,15,15,15,15,15,15,3,1,1,1,2,2,2,2,-1,3,12,12,7,7,5,2,2,2,3,3,3,3,-1,-1,15,15,15,15,15,15,2,0,2,1,1,1,-1,-1,15,15,15,15,15,8,-1,15,15,15,15,15,15,15,15,15,15,15,15,15,15,15,-1,15,-1,-1,-1,4,4,4,4,1,-1,3,1,1,1,-1,1,2,2,2,-1,0,-1,-1]},"functions":{"total":16,"covered":13,"pct":81.25},"branches":{"total":84,"covered":69,"pct":82.14}}},"title":"DateCalc.ets.html","relativeHome":"../index.html"};
+    }
+  };
+
+  const app = Vue.createApp(App);
+  app.use(ElementPlus);
+  app.mount("#app");
+
+  window.onload = function () {
+    prettyPrint();
+  }
+</script>
+
+<style scoped>
+  table.coverage {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 0 0;
+    padding: 0;
+  }
+
+  table.coverage td {
+    margin: 0;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  table.coverage td.line-count {
+    width: 12%;
+    text-align: right;
+    padding: 0 5px 0 20px;
+  }
+
+  table.coverage td.line-coverage {
+    text-align: right;
+    padding-right: 10px;
+    min-width: 20px;
+  }
+
+  table.coverage td span.cline-any {
+    display: inline-block;
+    padding: 0 5px;
+    width: 100%;
+    height: 18px;
+  }
+
+  .low,
+  .cline-no {
+    background: #FCE1E5
+  }
+
+  .high,
+  .cline-yes {
+    background: rgb(230, 245, 208)
+  }
+
+  span.cline-neutral {
+    background: #eaeaea;
+  }
+
+  pre.prettyprint {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .el-main {
+    box-sizing: border-box;
+    display: block;
+    flex: 1;
+    flex-basis: auto;
+    overflow: auto;
+    padding: var(--el-main-padding)
+  }
+
+  .el-container {
+    min-height: 100vh;
+    height: 100%;
+  }
+
+  .footer {
+    font-size: small;
+  }
+
+  .el-row {
+    margin-bottom: 20px;
+  }
+
+  .el-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .el-col {
+    border-radius: 4px;
+  }
+
+  .green {
+    color: var(--el-color-success);
+  }
+
+  .red {
+    color: var(--el-color-error);
+  }
+
+  .linenums li {
+    height: 18px;
+    line-height: 18px;
+  }
+
+  li.L0,
+  li.L1,
+  li.L2,
+  li.L3,
+  li.L5,
+  li.L6,
+  li.L7,
+  li.L8 {
+    list-style-type: decimal
+  }
+
+  .el-col-5 {
+    max-width: 100%;
+  }
+
+  .el-col-3 {
+    max-width: 100%;
+  }
+
+</style>
+
+</html>

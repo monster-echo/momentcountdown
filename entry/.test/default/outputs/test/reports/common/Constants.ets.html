@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Import style -->
+  <link rel="stylesheet" href="../index.css" />
+  <link rel="stylesheet" href="../prettify.css" />
+  <!-- Import Vue 3 -->
+  <script src="../vue.global.prod.js"></script>
+  <!-- Import component library -->
+  <script src="../index.full.min.js"></script>
+  <script src="../prettify.js"></script>
+  <meta charset="UTF-8">
+  <title>Coverage</title>
+</head>
+
+<body>
+  <div id="app" class="common-layout">
+    <el-container>
+      <el-header>
+        <el-row :gutter="10">
+          <el-col :span="5">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <el-link type="primary" :href="relativeHome">
+                    <h2>&lt;</h2>
+                  </el-link>
+                </el-text></div>
+              <div><el-text class="mx-1 "><h2>{{title}}</h2></el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info"></el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.functions.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Functions</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.functions.covered}}/{{file.summary.functions.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.branches.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Branches</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.branches.covered}}/{{file.summary.branches.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.lines.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Lines</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.lines.covered}}/{{file.summary.lines.total}}</el-text></div>
+            </el-space>
+          </el-col>
+        </el-row>
+        <el-divider />
+      </el-header>
+      <el-main>
+        <el-row>
+        </el-row>
+        <pre>
+          <table class="coverage">
+            <tr>
+              <td class="line-count quiet">
+                <pre class="prettyprint lang-js">
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+                </pre>
+        </td>
+        <td class="text">
+          <pre class="prettyprint linenums lang-js">
+import { AccentTheme } from &#39;./Types&#39;; 
+ 
+/** 
+ * 应用级常量。改名 / 改包名 / 改商品 ID 只动这里； 
+ * bundleName 同时写在 module.json5 与 shortcuts_config.json，改的时候三处一起改。 
+ */ 
+export class AppConstants { 
+  static readonly BUNDLE_NAME: string = &#39;tech.zhongbei.momentcountdown&#39;; 
+  static readonly DB_NAME: string = &#39;moment_countdown.db&#39;; 
+  /** 卡片进程首帧用的「最近日子」快照放在 Preferences，读得到就立刻画，读不到再查库 */ 
+  static readonly PREFS_NAME: string = &#39;moment_prefs&#39;; 
+  static readonly CARD_DEFAULTS_KEY: string = &#39;card.defaults&#39;; 
+ 
+  /** 华为 IAP 非消耗型商品。上架前与 AGC「商品运营」里的 ID 核对一致。 */ 
+  static readonly IAP_PRO_PRODUCT: string = &#39;moment_pro_lifetime&#39;; 
+  static readonly PRO_PRICE_TEXT: string = &#39;¥12&#39;; 
+  static readonly PRO_ORIGINAL_PRICE_TEXT: string = &#39;¥18&#39;; 
+ 
+  static readonly TITLE_LIMIT: number = 20; 
+  static readonly NOTE_LIMIT: number = 200; 
+  /** 提前提醒的可选档位：0 = 当天 */ 
+  static readonly REMIND_OPTIONS: number[] = [0, 1, 3, 7, 30]; 
+  /** 系统对单个应用的代理提醒上限是 64 条（API 26+），留 4 条余量 */ 
+  static readonly MAX_REMINDERS: number = 60; 
+  /** 应用内评分引导：创建满 N 个日子后弹一次，之后 90 天内不再打扰 */ 
+  static readonly REVIEW_MIN_EVENTS: number = 3; 
+  static readonly REVIEW_COOLDOWN_MS: number = 90 * 24 * 60 * 60 * 1000; 
+ 
+  static readonly FORM_NAME_1X2: string = &#39;moment_1x2&#39;; 
+  static readonly FORM_NAME_2X2: string = &#39;moment_2x2&#39;; 
+  static readonly FORM_NAME_2X4: string = &#39;moment_2x4&#39;; 
+ 
+  static readonly SUPPORT_EMAIL: string = &#39;hello@zhongbei.tech&#39;; 
+  static readonly OPERATOR: string = &#39;苏州终北科技有限公司&#39;; 
+  static readonly POLICY_UPDATED_DATE: string = &#39;2026年11月28日&#39;; 
+  /** 应用市场详情页，评分 / 分享 App 用；未上架时打不开会回落成提示 */ 
+  static readonly STORE_DETAIL_URL: string = 
+    &#39;store://appgallery.huawei.com/app/detail?id=tech.zhongbei.momentcountdown&#39;; 
+} 
+ 
+export interface AccentPalette { 
+  /** 装饰色：插画、图标、选中描边。亮色不能直接承载白字 */ 
+  accent: string; 
+  /** 白字按钮底：主按钮、FAB */ 
+  strong: string; 
+  /** 强调色文字：标签、Tab 选中、价格 */ 
+  text: string; 
+  /** 选中底 */ 
+  soft: string; 
+} 
+ 
+/** 一组主题色。前 4 个值是浅色模式，后 4 个是深色模式，顺序都是 accent / strong / text / soft。 */ 
+interface AccentRow { 
+  theme: string; 
+  values: string[]; 
+} 
+ 
+const ACCENT_TABLE: AccentRow[] = [ 
+  { theme: &#39;orange&#39;, values: [&#39;#FF7A45&#39;, &#39;#E8602A&#39;, &#39;#B54A1A&#39;, &#39;rgba(255,122,69,0.1)&#39;, &#39;#FF8F5E&#39;, &#39;#E8602A&#39;, &#39;#FF8F5E&#39;, &#39;rgba(255,143,94,0.15)&#39;] }, 
+  { theme: &#39;pink&#39;, values: [&#39;#FF6E8E&#39;, &#39;#D9416A&#39;, &#39;#B32850&#39;, &#39;rgba(255,110,142,0.1)&#39;, &#39;#FF8AA3&#39;, &#39;#D9416A&#39;, &#39;#FF9DB3&#39;, &#39;rgba(255,138,163,0.16)&#39;] }, 
+  { theme: &#39;terra&#39;, values: [&#39;#C75B39&#39;, &#39;#B04A2B&#39;, &#39;#9A3E22&#39;, &#39;rgba(199,91,57,0.1)&#39;, &#39;#E8845F&#39;, &#39;#B04A2B&#39;, &#39;#F09A78&#39;, &#39;rgba(232,132,95,0.16)&#39;] }, 
+  { theme: &#39;blue&#39;, values: [&#39;#5B8DEF&#39;, &#39;#2F6BE0&#39;, &#39;#2457C5&#39;, &#39;rgba(91,141,239,0.1)&#39;, &#39;#8FB3F7&#39;, &#39;#2F6BE0&#39;, &#39;#9DBFF9&#39;, &#39;rgba(143,179,247,0.16)&#39;] }, 
+  { theme: &#39;green&#39;, values: [&#39;#3E8E55&#39;, &#39;#2E7A44&#39;, &#39;#276E3B&#39;, &#39;rgba(62,142,85,0.1)&#39;, &#39;#7CC493&#39;, &#39;#2E7A44&#39;, &#39;#8FD3A5&#39;, &#39;rgba(124,196,147,0.16)&#39;] } 
+]; 
+ 
+export const ACCENT_THEME_IDS: AccentTheme[] = [&#39;orange&#39;, &#39;pink&#39;, &#39;terra&#39;, &#39;blue&#39;, &#39;green&#39;]; 
+ 
+export function accentPalette(theme: AccentTheme, dark: boolean): AccentPalette { 
+  let row: string[] = ACCENT_TABLE[0].values; 
+  for (const entry of ACCENT_TABLE) { 
+    if (entry.theme === theme) { 
+      row = entry.values; 
+    } 
+  } 
+  const offset: number = dark ? 4 : 0; 
+  const palette: AccentPalette = { 
+    accent: row[offset], 
+    strong: row[offset + 1], 
+    text: row[offset + 2], 
+    soft: row[offset + 3] 
+  }; 
+  return palette; 
+} 
+ 
+/** 主题色选择器里的色点（不分明暗，取 strong） */ 
+export function accentSwatch(theme: AccentTheme): string { 
+  return accentPalette(theme, false).strong; 
+} 
+
+              </pre>
+        </td>
+        </tr>
+        </table>
+        </pre>
+      </el-main>
+      <el-footer align="middle" class="footer">
+        Code coverage generated by <el-link href="https://github.com/SMAT-Lab/bjc" type="primary"
+          target="_blank">bjc</el-link> at {{date}}
+      </el-footer>
+    </el-container>
+  </div>
+</body>
+
+<script>
+  const App = {
+    data() {
+      return {"date":"Sat Nov 28 2026 10:48:22 GMT+0800 (China Standard Time)","file":{"version":"bjc v1.0.0","versionCode":10000,"path":"/Users/echo/workspace/arkts/moment-countdown/entry/src/main/ets/common/Constants.ets","hash":"926797edebb8099994c9de3e64983a4d7afe6de641d7cdd68a60a0a08fc71f8c","lineCnt":89,"count":0,"projectPath":"/Users/echo/workspace/arkts/moment-countdown","projectPathHash":"941752574af3fb97429f73ed07ab3bee28f6e5d49b99b92dbd5c5c8bcd1759bf","functions":[{"name":"accentPalette","count":0,"regions":[{"startLoc":{"line":68,"col":1},"endLoc":{"line":83,"col":2},"count":0,"ignored":0},{"startLoc":{"line":75,"col":3},"endLoc":{"line":83,"col":2},"count":0,"ignored":0},{"startLoc":{"line":70,"col":3},"endLoc":{"line":74,"col":4},"count":0,"ignored":0},{"startLoc":{"line":71,"col":32},"endLoc":{"line":73,"col":6},"count":0,"ignored":0}],"branches":[{"startLoc":{"line":71,"col":9},"endLoc":{"line":71,"col":30},"trueCount":0,"falseCount":0,"group":[],"ignored":0},{"startLoc":{"line":75,"col":26},"endLoc":{"line":75,"col":38},"trueCount":0,"falseCount":0,"group":[],"ignored":0}],"ignored":0,"index":0},{"name":"accentSwatch","count":0,"regions":[{"startLoc":{"line":86,"col":1},"endLoc":{"line":88,"col":2},"count":0,"ignored":0},{"startLoc":{"line":87,"col":3},"endLoc":{"line":88,"col":2},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":1}],"exeLine":{"0":1,"1":7,"2":8,"3":9,"4":11,"5":12,"6":15,"7":16,"8":17,"9":19,"10":20,"11":22,"12":24,"13":26,"14":27,"15":29,"16":30,"17":31,"18":33,"19":34,"20":35,"21":37,"22":38,"23":41,"24":43,"25":45,"26":47,"27":49,"28":53,"29":54,"30":55,"31":58,"32":59,"33":60,"34":61,"35":62,"36":63,"37":66,"38":68,"39":69,"40":70,"41":71,"42":72,"43":75,"44":76,"45":77,"46":78,"47":79,"48":80,"49":82,"50":86,"51":87},"summary":{"lines":{"total":14,"covered":0,"pct":0,"executedLineCount":[-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,-1,-1,0,0,0,0,0,0,-1,0,-1,-1,-1,0,0,-1,-1]},"functions":{"total":2,"covered":0,"pct":0},"branches":{"total":4,"covered":0,"pct":0}}},"title":"Constants.ets.html","relativeHome":"../index.html"};
+    }
+  };
+
+  const app = Vue.createApp(App);
+  app.use(ElementPlus);
+  app.mount("#app");
+
+  window.onload = function () {
+    prettyPrint();
+  }
+</script>
+
+<style scoped>
+  table.coverage {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 0 0;
+    padding: 0;
+  }
+
+  table.coverage td {
+    margin: 0;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  table.coverage td.line-count {
+    width: 12%;
+    text-align: right;
+    padding: 0 5px 0 20px;
+  }
+
+  table.coverage td.line-coverage {
+    text-align: right;
+    padding-right: 10px;
+    min-width: 20px;
+  }
+
+  table.coverage td span.cline-any {
+    display: inline-block;
+    padding: 0 5px;
+    width: 100%;
+    height: 18px;
+  }
+
+  .low,
+  .cline-no {
+    background: #FCE1E5
+  }
+
+  .high,
+  .cline-yes {
+    background: rgb(230, 245, 208)
+  }
+
+  span.cline-neutral {
+    background: #eaeaea;
+  }
+
+  pre.prettyprint {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .el-main {
+    box-sizing: border-box;
+    display: block;
+    flex: 1;
+    flex-basis: auto;
+    overflow: auto;
+    padding: var(--el-main-padding)
+  }
+
+  .el-container {
+    min-height: 100vh;
+    height: 100%;
+  }
+
+  .footer {
+    font-size: small;
+  }
+
+  .el-row {
+    margin-bottom: 20px;
+  }
+
+  .el-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .el-col {
+    border-radius: 4px;
+  }
+
+  .green {
+    color: var(--el-color-success);
+  }
+
+  .red {
+    color: var(--el-color-error);
+  }
+
+  .linenums li {
+    height: 18px;
+    line-height: 18px;
+  }
+
+  li.L0,
+  li.L1,
+  li.L2,
+  li.L3,
+  li.L5,
+  li.L6,
+  li.L7,
+  li.L8 {
+    list-style-type: decimal
+  }
+
+  .el-col-5 {
+    max-width: 100%;
+  }
+
+  .el-col-3 {
+    max-width: 100%;
+  }
+
+</style>
+
+</html>

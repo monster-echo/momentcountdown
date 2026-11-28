@@ -1,0 +1,73 @@
+{
+  "forms": [
+    {
+      "name": "moment_2x2",
+      "displayName": "$string:widget_2x2_name",
+      "description": "$string:widget_2x2_desc",
+      "src": "./ets/widget/pages/Card2x2.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": true,
+      "updateDuration": 0,
+      "scheduledUpdateTime": "00:05",
+      "multiScheduledUpdateTime": "00:05,09:05,21:05",
+      "formConfigAbility": "ability://CardEditAbility",
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2"
+      ]
+    },
+    {
+      "name": "moment_1x2",
+      "displayName": "$string:widget_1x2_name",
+      "description": "$string:widget_1x2_desc",
+      "src": "./ets/widget/pages/Card1x2.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": true,
+      "updateDuration": 0,
+      "scheduledUpdateTime": "00:05",
+      "multiScheduledUpdateTime": "00:05,09:05,21:05",
+      "formConfigAbility": "ability://CardEditAbility",
+      "defaultDimension": "1*2",
+      "supportDimensions": [
+        "1*2"
+      ]
+    },
+    {
+      "name": "moment_2x4",
+      "displayName": "$string:widget_2x4_name",
+      "description": "$string:widget_2x4_desc",
+      "src": "./ets/widget/pages/Card2x4.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": false,
+      "updateEnabled": true,
+      "updateDuration": 0,
+      "scheduledUpdateTime": "00:05",
+      "multiScheduledUpdateTime": "00:05,09:05,21:05",
+      "formConfigAbility": "ability://CardEditAbility",
+      "defaultDimension": "2*4",
+      "supportDimensions": [
+        "2*4"
+      ]
+    }
+  ]
+}

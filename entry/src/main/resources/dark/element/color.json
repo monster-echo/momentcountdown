@@ -1,0 +1,140 @@
+{
+  "color": [
+    {
+      "name": "start_window_background",
+      "value": "#1C1814"
+    },
+    {
+      "name": "bg_primary",
+      "value": "#1C1814"
+    },
+    {
+      "name": "bg_primary_transparent",
+      "value": "#001C1814"
+    },
+    {
+      "name": "bg_card",
+      "value": "#27211B"
+    },
+    {
+      "name": "bg_track",
+      "value": "#2E2721"
+    },
+    {
+      "name": "seg_thumb",
+      "value": "#4B3F34"
+    },
+    {
+      "name": "bg_bar",
+      "value": "#221C17"
+    },
+    {
+      "name": "line",
+      "value": "#3A3129"
+    },
+    {
+      "name": "ink_primary",
+      "value": "#F5ECE1"
+    },
+    {
+      "name": "ink_secondary",
+      "value": "#A8998A"
+    },
+    {
+      "name": "accent",
+      "value": "#FF8F5E"
+    },
+    {
+      "name": "accent_strong",
+      "value": "#E8602A"
+    },
+    {
+      "name": "accent_text",
+      "value": "#FF8F5E"
+    },
+    {
+      "name": "accent_soft",
+      "value": "#26FF8F5E"
+    },
+    {
+      "name": "on_accent",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "pro_gold",
+      "value": "#9A6A12"
+    },
+    {
+      "name": "pro_line",
+      "value": "#6A5426"
+    },
+    {
+      "name": "pro_text",
+      "value": "#E0B25C"
+    },
+    {
+      "name": "pro_strip_bg",
+      "value": "#33281A"
+    },
+    {
+      "name": "pro_strip_text",
+      "value": "#E0B860"
+    },
+    {
+      "name": "danger",
+      "value": "#FF7A7D"
+    },
+    {
+      "name": "hint_bg",
+      "value": "#3A2C1C"
+    },
+    {
+      "name": "hint_line",
+      "value": "#6A4E2A"
+    },
+    {
+      "name": "hint_text",
+      "value": "#F0C088"
+    },
+    {
+      "name": "switch_off",
+      "value": "#4A4038"
+    },
+    {
+      "name": "grab",
+      "value": "#4A4038"
+    },
+    {
+      "name": "scrim",
+      "value": "#99000000"
+    },
+    {
+      "name": "cover_ink_light",
+      "value": "#FFFFFF"
+    },
+    {
+      "name": "cover_ink_dark",
+      "value": "#3A2A1E"
+    },
+    {
+      "name": "card_bg",
+      "value": "#2A241E"
+    },
+    {
+      "name": "card_ink",
+      "value": "#F5ECE1"
+    },
+    {
+      "name": "card_sub",
+      "value": "#B5A797"
+    },
+    {
+      "name": "divider",
+      "value": "#3A3129"
+    },
+    {
+      "name": "chip_border",
+      "value": "#463B32"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "entry/src/main/ets/widget/pages/Card2x2.ets": [
+    "Stack"
+  ],
+  "entry/src/main/ets/widget/CardFaces.ets": [
+    "Row",
+    "Text",
+    "Image",
+    "Stack",
+    "Column",
+    "Divider",
+    "If"
+  ],
+  "entry/src/main/ets/components/CoverSurface.ets": [
+    "RenderingContextSettings",
+    "CanvasRenderingContext2D",
+    "Stack",
+    "Image",
+    "Column",
+    "Canvas",
+    "If"
+  ],
+  "entry/src/main/ets/components/CoverPainter.ets": [
+    "CanvasGradient",
+    "If"
+  ],
+  "entry/src/main/ets/model/Covers.ets": [
+    "If"
+  ],
+  "entry/src/main/ets/common/Layout.ets": [
+    "If"
+  ],
+  "entry/src/main/ets/widget/pages/Card1x2.ets": [
+    "Stack"
+  ],
+  "entry/src/main/ets/widget/pages/Card2x4.ets": [
+    "Stack"
+  ]
+}

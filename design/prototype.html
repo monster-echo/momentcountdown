@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时光倒数 · 可交互原型 v1.0</title>
+<style>
+:root{
+  --bg:#FBF4EC;--card:#FFFFFF;--ink:#33291F;--sub:#7E6B57;--line:#F0E4D6;
+  --accent:#FF7A45;--accent-strong:#E8602A;--accent-text:#B54A1A;--soft:#FFEDE3;--gold:#9A6A12;--danger:#D93036;--r:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:"HarmonyOS Sans SC","PingFang SC",-apple-system,"Segoe UI",sans-serif;background:#2b2622;color:var(--ink);display:flex;gap:40px;justify-content:center;align-items:flex-start;padding:32px 16px;min-height:100vh;flex-wrap:wrap}
+.num{font-variant-numeric:tabular-nums;font-weight:900;letter-spacing:-.02em}
+/* side panel */
+.panel{width:280px;color:#e9dccd;font-size:13px;line-height:1.7}
+.panel h1{font-size:20px;color:#fff;margin-bottom:4px}
+.panel h3{color:#fff;margin:18px 0 6px;font-size:14px}
+.panel button{display:block;width:100%;text-align:left;background:#3a332d;color:#f3e7da;border:1px solid #4a423a;border-radius:10px;padding:8px 12px;margin:4px 0;cursor:pointer;font-size:13px}
+.panel button:hover{background:#4a423a}
+.panel .tag{display:inline-block;background:#C9922E;color:#fff;border-radius:6px;padding:0 6px;font-size:11px;margin-left:4px}
+/* phone */
+.phone{width:390px;height:844px;background:var(--bg);border-radius:48px;border:10px solid #111;position:relative;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.5);flex-shrink:0}
+.status{height:44px;position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:0 28px;font-size:14px;font-weight:600;position:relative;z-index:30}
+.screen{position:absolute;inset:0;padding-top:44px;display:none;flex-direction:column;overflow:hidden}
+.screen.on{display:flex}
+.scroll{flex:1;overflow-y:auto;padding:0 16px 120px}
+.scroll::-webkit-scrollbar{display:none}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:8px 16px 12px}
+.topbar h2{font-size:28px;font-weight:800}
+.icon-btn{width:48px;height:48px;border-radius:50%;border:none;background:transparent;font-size:20px;cursor:pointer;color:var(--ink)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px 12px;flex-shrink:0}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:9px 16px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* covers */
+.cv-exam{background:radial-gradient(circle at 75% 20%,#ffffff55 0 2px,transparent 3px),radial-gradient(circle at 30% 60%,#ffffff44 0 1.5px,transparent 2.5px),radial-gradient(circle at 85% 70%,#ffffff33 0 1px,transparent 2px),linear-gradient(135deg,#4361EE,#8B4FD9)}
+.cv-love{background:radial-gradient(circle at 80% 30%,#ffffff40 0 30px,transparent 31px),linear-gradient(135deg,#CC3D69,#B82A55)}
+.cv-bday{background:radial-gradient(circle at 20% 80%,#ffffff50 0 22px,transparent 23px),linear-gradient(135deg,#FFD9A8,#FFB3C7)}
+.cv-fest{background:radial-gradient(circle at 85% 25%,#FFD36E66 0 26px,transparent 27px),linear-gradient(135deg,#D93A41,#A81820)}
+.cv-trip{background:radial-gradient(ellipse at 30% 30%,#ffffff70 0 30px,transparent 32px),linear-gradient(160deg,#2872BD,#245FA3)}
+.cv-work{background:repeating-linear-gradient(45deg,#ffffff18 0 10px,transparent 10px 20px),linear-gradient(135deg,#FFDF7E,#F0A73B)}
+.cv-night{background:radial-gradient(circle at 70% 30%,#fff 0 1px,transparent 2px),radial-gradient(circle at 20% 50%,#fff 0 1px,transparent 2px),radial-gradient(circle at 50% 80%,#fff8 0 1px,transparent 2px),radial-gradient(circle at 80% 15%,#B9A8FF55 0 40px,transparent 60px),linear-gradient(160deg,#0E1230,#2B1E5C)}
+.cv-mag{background:linear-gradient(#00000073,#00000073),linear-gradient(120deg,#D7C4A8,#8E7A62)}
+.cv-photo{background:linear-gradient(180deg,#0000 40%,#0008),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2387B5A2'/%3E%3Ccircle cx='72' cy='28' r='12' fill='%23FCE7B2'/%3E%3Cpath d='M0 80 L30 50 L55 72 L75 55 L100 78 V100 H0Z' fill='%234E7D6B'/%3E%3C/svg%3E") center/cover}
+.cv-bday,.cv-work{color:#3A2A1E!important;text-shadow:none!important}
+.cover-emoji{position:absolute;right:-6px;bottom:-14px;font-size:96px;opacity:.22;pointer-events:none}
+/* hero card */
+.hero{position:relative;height:208px;border-radius:24px;overflow:hidden;color:#fff;padding:20px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 0 1px #ffffff40,0 10px 24px #ff7a4522;cursor:pointer;text-shadow:0 1px 6px #0003;margin-bottom:8px}
+.hero .t{font-size:17px;font-weight:700;opacity:.95}
+.hero .n{font-size:64px;line-height:1}
+.hero .n small{font-size:18px;font-weight:700;margin-left:4px}
+.hero .d{font-size:13px;opacity:.9}
+.pin{position:absolute;top:16px;right:16px;font-size:12px;background:#ffffff33;border-radius:99px;padding:2px 8px;backdrop-filter:blur(4px)}
+.dots{display:flex;justify-content:center;gap:5px;margin:4px 0 16px}
+.dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}
+.dots i.on{width:16px;background:var(--accent)}
+.sec{font-size:13px;color:var(--sub);margin:4px 4px 8px;font-weight:600}
+/* list row */
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:var(--r);padding:10px;margin-bottom:10px;cursor:pointer;box-shadow:0 1px 0 var(--line);transition:transform .15s}
+.row:active{transform:scale(.98)}
+.thumb{width:76px;height:76px;border-radius:14px;position:relative;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:30px}
+.row .mid{flex:1;min-width:0}
+.row .mid b{display:block;font-size:16px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .mid span{font-size:12px;color:var(--sub)}
+.row .right{text-align:right;padding-right:6px}
+.row .right .num{font-size:32px;line-height:1}
+.row .right em{display:block;font-style:normal;font-size:12px;color:var(--sub);margin-top:2px}
+.row.past .num{color:var(--sub)}.row.past .thumb{filter:grayscale(.85)}.row.past .mid b{color:var(--sub)}
+.row.today .num{color:var(--accent-text);font-size:22px}
+.tagx{display:inline-block;font-size:12px;padding:0 6px;border-radius:6px;background:var(--soft);color:var(--accent-text);margin-left:4px;vertical-align:2px}
+.fab{position:absolute;right:20px;bottom:92px;width:58px;height:58px;border-radius:20px;background:var(--accent-strong);transition:transform .25s;color:#fff;border:none;font-size:30px;box-shadow:0 10px 24px #ff7a4566;cursor:pointer;z-index:10}
+/* tabbar */
+.tabbar{position:absolute;bottom:0;left:0;right:0;height:80px;background:#fffdfa;border-top:1px solid var(--line);display:flex;padding-bottom:20px;z-index:20}
+.tabbar button{flex:1;border:none;background:none;font-size:12px;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tabbar button span{font-size:22px;filter:grayscale(1);opacity:.6}
+.tabbar button.on{color:var(--accent-text);font-weight:700}
+.tabbar button.on span{filter:none;opacity:1}
+/* empty */
+.empty{text-align:center;padding:30px 4px}
+.empty .ill{font-size:80px;margin:20px 0 8px}
+.empty h3{font-size:20px;margin-bottom:6px}
+.empty p{color:var(--sub);font-size:14px;margin-bottom:24px}
+.tpl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tpl div{position:relative;height:110px;border-radius:18px;overflow:hidden;color:#fff;padding:14px;text-align:left;cursor:pointer;text-shadow:0 1px 4px #0003}
+.tpl b{font-size:16px;display:block}
+.tpl small{font-size:12px;opacity:.9}
+/* nav header */
+.nav{display:flex;align-items:center;gap:6px;padding:4px 8px 8px}
+.nav h3{flex:1;font-size:18px;text-align:center;margin-right:40px}
+.nav.right h3{margin-right:0}
+/* form */
+.preview{position:relative;height:150px;border-radius:22px;overflow:hidden;color:#fff;padding:18px;margin-bottom:16px;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 6px #0003;transition:background .3s}
+.preview .n{font-size:52px;line-height:1}
+.group{background:var(--card);border-radius:18px;margin-bottom:14px;overflow:hidden}
+.field{display:flex;align-items:center;min-height:54px;padding:0 16px;border-bottom:1px solid var(--line);gap:10px;font-size:15px;cursor:pointer}
+.field:last-child{border-bottom:none}
+.field label{width:56px;color:var(--sub);flex-shrink:0;cursor:pointer}
+.field input{flex:1;border:none;outline:none;font-size:16px;background:transparent;color:var(--ink)}
+.field .val{flex:1;text-align:right;color:var(--ink)}
+.field .arr{color:#cdbfae}
+.seg{display:flex;background:#F5EDE3;border-radius:12px;padding:3px;flex:1}
+.seg button{flex:1;border:none;background:none;padding:10px;border-radius:9px;font-size:14px;cursor:pointer;color:var(--sub)}
+.seg button.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px #0001}
+.mini-chips{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px}
+.mini-chips .chip{padding:9px 14px;font-size:14px}
+.switch{width:46px;height:28px;border-radius:14px;background:#E5DACB;position:relative;cursor:pointer;flex-shrink:0;transition:.2s}
+.switch::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:2px;left:2px;transition:.2s;box-shadow:0 1px 3px #0003}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:20px}
+.bottom-bar{position:absolute;left:0;right:0;bottom:0;padding:12px 16px 30px;background:linear-gradient(180deg,#fbf4ec00,var(--bg) 30%)}
+.btn{display:block;width:100%;height:50px;border:none;border-radius:16px;background:var(--accent-strong);color:#fff;font-size:18px;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:8px;font-weight:500}
+.btn.gold{background:linear-gradient(135deg,#B07E1E,#9A6A12)}
+.hint{background:#FFF4E5;border:1px solid #FFD9A8;color:#9A5B14;border-radius:12px;padding:10px 12px;font-size:13px;margin:-6px 0 14px;display:none;align-items:center;gap:8px}
+.hint button{margin-left:auto;border:none;background:var(--accent-strong);min-height:32px;color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-size:12px}
+/* sheet */
+.mask{position:absolute;inset:0;background:#0006;z-index:40;display:none}
+.mask.on{display:block}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0;z-index:50;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-height:80%;display:flex;flex-direction:column}
+.sheet.on{transform:none}
+#s-detail.ink .d-wrap,#s-detail.ink .icon-btn,#s-detail.ink .nav h3{color:#3A2A1E;text-shadow:none}#s-detail.ink .d-actions button{background:#ffffff8c;color:#3A2A1E}#s-detail.ink .d-info{background:#ffffff66}#s-detail.ink .bar{background:#0000001f}#s-detail.ink .bar i{background:#3A2A1E}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:#DCCFBF;margin:8px auto 4px}
+.sheet h4{text-align:center;font-size:17px;padding:6px 0 10px}
+.sheet .body{overflow-y:auto;padding:0 16px 34px}
+.tabs{display:flex;gap:4px;background:#F2E8DC;border-radius:12px;padding:3px;margin:0 16px 12px}
+.tabs button{flex:1;border:none;background:none;padding:11px 8px;border-radius:9px;cursor:pointer;color:var(--sub);font-size:14px}
+.tabs button.on{background:#fff;color:var(--ink);font-weight:700}
+.cgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cgrid .c{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;cursor:pointer;border:3px solid transparent;display:flex;align-items:flex-end;padding:6px;color:#fff;font-size:12px;text-shadow:0 1px 3px #0005}
+.cgrid .c.sel{border-color:var(--accent)}
+.pro{position:absolute;top:6px;right:6px;background:var(--gold);color:#fff;font-size:11px;font-weight:800;padding:1px 5px;border-radius:5px;text-shadow:none;letter-spacing:.05em}
+.pro-strip{display:none;margin-top:12px;background:#FFF7E6;border:1px solid #F0D49B;border-radius:12px;padding:10px 12px;font-size:13px;color:#8A6416;align-items:center;gap:8px}
+.pro-strip button{margin-left:auto;background:var(--gold);color:#fff;border:none;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+/* detail */
+#s-detail{color:#fff}
+#detail-bg{position:absolute;inset:0;animation:breathe 8s ease-in-out infinite}
+@keyframes breathe{50%{filter:saturate(1.15) brightness(1.06)}}
+@media (prefers-reduced-motion:reduce){#detail-bg{animation:none}}
+.d-wrap{position:relative;flex:1;display:flex;flex-direction:column;text-shadow:0 2px 10px #0003}
+.d-wrap .nav h3{color:#fff}
+.d-wrap .icon-btn{color:#fff}
+.d-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px}
+.d-main .t{font-size:22px;font-weight:700;margin-bottom:8px}
+.d-main .n{font-size:92px;line-height:1;cursor:pointer;animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.d-main .u{font-size:20px;font-weight:700;margin-top:4px}
+.d-main .date{margin-top:14px;font-size:14px;opacity:.9;line-height:1.6}
+.d-info{margin:0 20px 16px;background:#ffffff26;backdrop-filter:blur(10px);border-radius:18px;padding:14px 16px;font-size:13px}
+.bar{height:6px;border-radius:3px;background:#ffffff40;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:3px}
+.d-actions{display:flex;justify-content:space-around;padding:6px 20px 36px}
+.d-actions button{background:#ffffff30;border:none;color:#fff;width:92px;padding:10px 0;border-radius:16px;cursor:pointer;font-size:12px;backdrop-filter:blur(8px)}
+.d-actions button span{display:block;font-size:22px;margin-bottom:2px}
+/* share */
+.share-prev{display:flex;justify-content:center;margin-bottom:14px}
+.poster{width:180px;height:320px;border-radius:16px;position:relative;overflow:hidden;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-shadow:0 1px 6px #0003;box-shadow:0 10px 30px #0003;transition:.25s}
+.poster.sq{width:240px;height:240px}
+.poster.strip{width:300px;height:120px;flex-direction:row;gap:14px}
+.poster .n{font-size:56px;line-height:1}
+.poster .sig{position:absolute;bottom:10px;font-size:12px;opacity:.85}
+/* skins */
+.skin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.skin{background:var(--card);border-radius:18px;padding:10px;cursor:pointer}
+.skin .pv{position:relative;height:110px;border-radius:14px;overflow:hidden;color:#fff;padding:10px;display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 4px #0004}
+.skin .pv .num{font-size:30px}
+.skin .meta{display:flex;justify-content:space-between;align-items:center;padding:8px 2px 0;font-size:13px}
+.skin .meta em{font-style:normal;font-size:12px;color:var(--sub)}
+.skin .meta em.use{color:var(--accent-text);font-weight:700}
+/* settings */
+.pro-card{border-radius:20px;padding:18px;margin-bottom:18px;background:linear-gradient(135deg,#3B2F23,#5A4530);color:#F7E6C4;cursor:pointer;position:relative;overflow:hidden}
+.pro-card::after{content:"✦";position:absolute;right:16px;top:6px;font-size:70px;opacity:.15}
+.pro-card b{font-size:18px;display:block;margin-bottom:4px}
+.pro-card small{opacity:.8}
+.pro-card .go{display:inline-block;margin-top:12px;background:linear-gradient(135deg,#B07E1E,#9A6A12);color:#fff;padding:6px 14px;border-radius:10px;font-size:13px;font-weight:700}
+.glabel{font-size:12px;color:var(--sub);margin:0 6px 6px}
+.dot-colors{display:flex;gap:10px}
+.dot-colors i{width:32px;height:32px;border-radius:50%;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.dot-colors i.on{box-shadow:0 0 0 2px var(--ink)}
+/* pro page */
+.pro-hero{height:220px;margin:0 -16px;padding:70px 24px 0;position:relative;background:radial-gradient(circle at 80% 20%,#FFD9A8 0 50px,transparent 52px),linear-gradient(160deg,#FFB38A,#FF7A45 60%,#E05A2B);color:#fff;text-align:center}
+.pro-hero h2{font-size:26px;margin-bottom:6px}
+.pro-hero p{opacity:.9;font-size:14px}
+.perk{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.perk span{font-size:26px}
+.perk b{display:block;font-size:15px}
+.perk small{color:var(--sub);font-size:12px}
+.cmp{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border-radius:16px;overflow:hidden;margin:6px 0 16px}
+.cmp td,.cmp th{padding:10px;border-bottom:1px solid var(--line);text-align:center}
+.cmp td:first-child,.cmp th:first-child{text-align:left}
+.price{text-align:center;margin:6px 0 10px}
+.price s{color:var(--sub);margin-right:6px}
+.price b{font-size:30px;color:var(--accent-text)}
+.foot{font-size:12px;color:var(--sub);text-align:center;margin-top:10px;line-height:1.6}
+/* widgets screen */
+#s-widgets{background:linear-gradient(170deg,#8EC5E8,#C9B6E4 55%,#F2C6B4)}
+.wp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 14px;padding:20px 22px}
+.app-ic{text-align:center;font-size:11px;color:#fff;text-shadow:0 1px 3px #0005}
+.app-ic i{display:block;width:58px;height:58px;border-radius:16px;margin:0 auto 4px;font-style:normal;font-size:28px;line-height:58px;background:#ffffffcc}
+.w{border-radius:22px;overflow:hidden;position:relative;color:#fff;text-shadow:0 1px 4px #0003;padding:12px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 6px 16px #0002}
+.w12{grid-column:span 2;height:58px;flex-direction:row;align-items:center;background:#ffffffd9;color:var(--ink);text-shadow:none;padding:0 14px}
+.w22{grid-column:span 2;grid-row:span 2;height:150px}
+.w24{grid-column:span 4;grid-row:span 2;height:150px;flex-direction:row;align-items:stretch;gap:12px}
+.w24 .half{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+.w24 .sep{width:1px;background:#ffffff55}
+.toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%) translateY(20px);background:#33291Fee;color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;z-index:90;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.glow{animation:glow 1.2s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 #ff7a45aa}100%{box-shadow:0 0 0 14px #ff7a4500}}
+.menu{position:absolute;z-index:60;background:#fff;border-radius:14px;box-shadow:0 10px 30px #0003;padding:6px;width:180px;display:none}
+.menu.on{display:block}
+.menu div{padding:10px 12px;border-radius:8px;font-size:14px;cursor:pointer}
+.menu div:hover{background:var(--soft)}
+.menu div.red{color:var(--danger)}
+.guide-steps{display:flex;gap:10px;margin-bottom:16px}
+.guide-steps div{flex:1;background:var(--card);border-radius:14px;padding:12px 8px;text-align:center;font-size:12px;color:var(--sub)}
+.guide-steps b{display:block;font-size:24px;margin-bottom:4px}
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h1>时光倒数 · 原型 v1.0</h1>
+  <div>方向一「插画暖卡」默认皮肤。整机可点击，下面是快捷跳转与状态开关。</div>
+  <h3>页面</h3>
+  <button onclick="go('home')">P1 首页</button>
+  <button onclick="openCreate()">P2 新建 / 编辑 + P3 封面选择</button>
+  <button onclick="openDetail(0)">P4 详情海报</button>
+  <button onclick="openDetail(0);setTimeout(()=>sheet('share'),50)">P5 分享海报</button>
+  <button onclick="go('skins')">P6 皮肤馆</button>
+  <button onclick="go('me')">P7 我的 / 设置</button>
+  <button onclick="go('pro')">P8 Pro 购买页</button>
+  <button onclick="go('home');sheet('guide')">P9 加桌面引导</button>
+  <button onclick="go('widgets')">W1–W3 桌面卡片效果</button>
+  <h3>状态</h3>
+  <button onclick="toggleEmpty()">切换：首次空状态 / 有数据</button>
+  <button onclick="togglePro()">切换：免费版 / Pro <span class="tag" id="pro-state">免费</span></button>
+  <h3>评审重点</h3>
+  <div>① 空状态模板能否 4 步完成首个事件<br>② 封面三 Tab 与 PRO 拦截时机<br>③ 桌面卡片在壁纸上的可读性<br>④ 免费 / Pro 分界是否合理</div>
+</div>
+
+<div class="phone" id="phone">
+  <div class="status" id="statusbar"><span>9:41</span><span>5G ▮▮▮ 100%</span></div>
+
+  <!-- P1 HOME -->
+  <section class="screen on" id="s-home">
+    <div class="topbar"><h2>时光倒数</h2><div><button class="icon-btn" onclick="toast('搜索：输入即实时过滤')">🔍</button><button class="icon-btn" onclick="toast('排序 · 归档 · 视图')">⋯</button></div></div>
+    <div class="chips" id="chips"></div>
+    <div class="scroll" id="home-list"></div>
+    <button class="fab" onclick="openCreate()">＋</button>
+  </section>
+
+  <!-- P2 CREATE -->
+  <section class="screen" id="s-create">
+    <div class="nav right"><button class="icon-btn" onclick="confirmLeave()">✕</button><h3 id="create-title">新建日子</h3><button class="icon-btn" style="font-size:14px;width:auto;padding:0 10px;color:var(--danger)" id="del-btn" onclick="toast('删除前会二次确认')">删除</button></div>
+    <div class="scroll" style="padding-bottom:110px">
+      <div class="preview" id="pv"><div style="font-weight:700" id="pv-t">考研</div><div><span class="num n" id="pv-n">22</span><b style="margin-left:4px" id="pv-u">天</b></div><div style="font-size:12px;opacity:.9" id="pv-d">2026.12.20 周日</div><div class="cover-emoji" id="pv-e">📚</div></div>
+      <div class="hint" id="past-hint">⏳ 这天已经过去了，要改成正数日吗？<button onclick="setDir('up')">改为正数</button></div>
+      <div class="group">
+        <div class="field"><label>标题</label><input id="f-title" value="考研" maxlength="20" oninput="renderPreview()"></div>
+        <div class="field"><label>类型</label><div class="seg" id="dir-seg"><button class="on" onclick="setDir('down')">倒数日</button><button onclick="setDir('up')">正数日</button></div></div>
+        <div class="field" onclick="cycleDate()"><label>日期</label><span class="val" id="f-date">2026-12-20 · 公历</span><span class="arr">›</span></div>
+        <div class="field" onclick="toggleLunar()"><label>历法</label><div class="seg" id="cal-seg"><button class="on">公历</button><button>农历</button></div></div>
+        <div class="field" onclick="cycleRepeat()"><label>重复</label><span class="val" id="f-repeat">不重复</span><span class="arr">›</span></div>
+      </div>
+      <div class="group">
+        <div class="field" style="border:none;min-height:40px;cursor:default"><label>分类</label></div>
+        <div class="mini-chips" id="cat-chips"></div>
+      </div>
+      <div class="group">
+        <div class="field" onclick="sheet('cover')"><label>封面</label><span class="val" id="f-cover">插画 · 夜空书桌</span><span class="arr">›</span></div>
+      </div>
+      <div class="group">
+        <div class="field" style="border:none;min-height:40px;cursor:default"><label>提醒</label><span class="val">09:00</span></div>
+        <div class="mini-chips" id="remind-chips"></div>
+        <div class="field"><label>置顶</label><span class="val"></span><div class="switch" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+    </div>
+    <div class="bottom-bar"><button class="btn" onclick="saveEvent()">保存</button></div>
+  </section>
+
+  <!-- P4 DETAIL -->
+  <section class="screen" id="s-detail">
+    <div id="detail-bg"></div>
+    <div class="d-wrap">
+      <div class="nav"><button class="icon-btn" onclick="go('home')">‹</button><h3></h3><button class="icon-btn" onclick="toast('左右滑动切换上/下一个日子')">⇆</button></div>
+      <div class="d-main" id="d-main"></div>
+      <div class="d-info" id="d-info"></div>
+      <div class="d-actions">
+        <button onclick="openCreate(curDetail)"><span>✎</span>编辑</button>
+        <button onclick="sheet('share')"><span>↗</span>分享</button>
+        <button onclick="sheet('guide')"><span>▦</span>加到桌面</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- P6 SKINS -->
+  <section class="screen" id="s-skins">
+    <div class="topbar"><h2>皮肤馆</h2></div>
+    <div class="tabs" id="skin-tabs"><button class="on" onclick="skinTab(0,this)">封面</button><button onclick="skinTab(1,this)">桌面卡片皮肤</button></div>
+    <div class="scroll" id="skin-list"></div>
+  </section>
+
+  <!-- P7 ME -->
+  <section class="screen" id="s-me">
+    <div class="topbar"><h2>我的</h2></div>
+    <div class="scroll" id="me-list"></div>
+  </section>
+
+  <!-- P8 PRO -->
+  <section class="screen" id="s-pro" style="padding-top:0">
+    <div class="scroll" style="padding-bottom:40px">
+      <div class="pro-hero"><button class="icon-btn" style="position:absolute;left:12px;top:52px;color:#fff" onclick="back()">✕</button><div style="font-size:44px">✦</div><h2>解锁时光倒数 Pro</h2><p>一次买断 · 永久使用 · 无订阅</p></div>
+      <div style="height:16px"></div>
+      <div class="perk"><span>🎨</span><div><b>全部插画封面 + 星夜 / 杂志系列</b><small>16 款插画、2 套高级皮肤系列，持续更新</small></div></div>
+      <div class="perk"><span>📷</span><div><b>用自己的照片做封面</b><small>合照、宠物、风景，自动加遮罩保证清晰</small></div></div>
+      <div class="perk"><span>🖼️</span><div><b>全部高级桌面卡片皮肤</b><small>2×4 背景卡全部样式</small></div></div>
+      <div class="perk"><span>✍️</span><div><b>分享海报去署名 + 全版式</b><small>竖版 / 方图 / 长条</small></div></div>
+      <div class="perk"><span>🎁</span><div><b>未来新增皮肤免费获得</b><small>买一次，以后都有</small></div></div>
+      <table class="cmp"><tr><th></th><th>免费</th><th>Pro</th></tr>
+        <tr><td>事件数 / 农历 / 提醒</td><td>不限</td><td>不限</td></tr>
+        <tr><td>基础封面</td><td>24</td><td>24</td></tr>
+        <tr><td>插画封面</td><td>4</td><td>16+</td></tr>
+        <tr><td>相册封面</td><td>—</td><td>✓</td></tr>
+        <tr><td>广告</td><td colspan="2"><b>永远没有</b></td></tr></table>
+      <div class="price"><s>¥18</s><b>¥12</b></div>
+      <button class="btn gold" id="buy-btn" onclick="buyPro()">立即解锁</button>
+      <button class="btn ghost" onclick="toast('正在恢复购买…已恢复')">恢复购买</button>
+      <div class="foot">同一华为账号下手机 / 平板 / 电脑通用<br>通过华为应用内支付一次性买断 · 退款按华为应用市场规则</div>
+    </div>
+  </section>
+
+  <!-- WIDGETS -->
+  <section class="screen" id="s-widgets">
+    <div class="nav"><button class="icon-btn" style="color:#fff" onclick="go('home')">‹</button><h3 style="color:#fff;text-shadow:0 1px 3px #0004">桌面卡片效果</h3></div>
+    <div class="wp-grid">
+      <div class="w w12"><span style="font-size:20px;margin-right:8px">📚</span><b style="flex:1;font-size:14px">考研</b><span class="num" style="font-size:24px;color:#5B5BEF">22</span><small style="margin-left:2px">天</small></div>
+      <div class="w w12"><span style="font-size:20px;margin-right:8px">💰</span><b style="flex:1;font-size:14px">发工资</b><span class="num" style="font-size:24px;color:#B86E00">5</span><small style="margin-left:2px">天</small></div>
+      <div class="w w22 cv-love"><div style="font-size:13px;font-weight:700">在一起</div><div><span class="num" style="font-size:42px">512</span><b> 天</b></div><div style="font-size:12px;opacity:.9">since 2025.07.05</div><div class="cover-emoji" style="font-size:64px">💕</div></div>
+      <div class="app-ic"><i>📷</i>相机</div><div class="app-ic"><i>⏳</i>时光倒数</div>
+      <div class="app-ic"><i>🎵</i>音乐</div><div class="app-ic"><i>⚙️</i>设置</div>
+      <div class="w w24 cv-night"><div class="half"><div style="font-size:12px;opacity:.9">距 春节</div><div><span class="num" style="font-size:44px">83</span><b> 天</b></div><div style="font-size:12px;opacity:.8">2027.02.06 · 正月初一</div></div><div class="sep"></div><div class="half"><div style="font-size:12px;opacity:.9">妈妈生日 🎂</div><div><span class="num" style="font-size:44px">41</span><b> 天</b></div><div style="font-size:12px;opacity:.8">农历 腊月十八</div></div><span class="pro" style="font-size:12px">PRO 星夜</span></div>
+      <div class="app-ic"><i>📁</i>文件</div><div class="app-ic"><i>🗓️</i>日历</div><div class="app-ic"><i>☁️</i>天气</div><div class="app-ic"><i>🧮</i>计算器</div>
+    </div>
+    <div style="margin:0 22px;background:#ffffff40;backdrop-filter:blur(8px);border-radius:14px;padding:10px 14px;color:#fff;font-size:12px;text-shadow:0 1px 2px #0004">1×2 极简 · 2×2 标准（免费基础皮肤）· 2×4 双事件（Pro 星夜皮肤）。卡片背景全部代码绘制，每日 00:05 刷新。</div>
+  </section>
+
+  <div class="tabbar" id="tabbar">
+    <button class="on" data-t="home" onclick="go('home')"><span>⏳</span>倒数</button>
+    <button data-t="skins" onclick="go('skins')"><span>🎨</span>皮肤馆</button>
+    <button data-t="me" onclick="go('me')"><span>👤</span>我的</button>
+  </div>
+
+  <div class="mask" id="mask" onclick="closeSheets()"></div>
+
+  <!-- P3 cover sheet -->
+  <div class="sheet" id="sh-cover"><div class="grab"></div><h4>选择封面</h4>
+    <div class="tabs" id="cover-tabs"><button class="on" onclick="coverTab(0,this)">基础</button><button onclick="coverTab(1,this)">插画</button><button onclick="coverTab(2,this)">相册 <span class="pro" style="position:static">PRO</span></button></div>
+    <div class="body"><div class="cgrid" id="cover-grid"></div><div class="pro-strip" id="pro-strip">✦ 这是 Pro 封面，可以预览，保存时需解锁<button onclick="closeSheets();go('pro')">解锁 ¥12</button></div><button class="btn" style="margin-top:14px" onclick="closeSheets()">完成</button></div>
+  </div>
+
+  <!-- P5 share sheet -->
+  <div class="sheet" id="sh-share"><div class="grab"></div><h4>分享海报</h4>
+    <div class="body">
+      <div class="share-prev"><div class="poster" id="poster"></div></div>
+      <div class="tabs" style="margin:0 0 12px"><button class="on" onclick="posterFmt('',this)">竖版 9:16</button><button onclick="posterFmt('sq',this)">方图</button><button onclick="posterFmt('strip',this)">长条</button></div>
+      <div class="group"><div class="field"><label style="width:auto;flex:1">显示 App 署名</label><div class="switch on" id="sig-sw" onclick="toggleSig()"></div></div></div>
+      <div style="display:flex;gap:10px"><button class="btn" onclick="toast('已保存到相册（首次会请求相册权限）')">保存到相册</button><button class="btn ghost" style="margin:0" onclick="toast('调起系统分享面板')">分享</button></div>
+    </div>
+  </div>
+
+  <!-- P9 guide sheet -->
+  <div class="sheet" id="sh-guide"><div class="grab"></div><h4>把它放到桌面上 ✨</h4>
+    <div class="body">
+      <div class="guide-steps"><div><b>①</b>桌面空白处<br>双指捏合</div><div><b>②</b>点「服务卡片」<br>找到时光倒数</div><div><b>③</b>选尺寸<br>选这个日子</div></div>
+      <div style="display:flex;gap:10px;align-items:flex-end;justify-content:center;margin-bottom:16px">
+        <div class="w cv-exam" style="width:92px;height:92px;padding:10px"><div style="font-size:11px">考研</div><div><span class="num" style="font-size:28px">22</span><small>天</small></div></div>
+        <div class="w cv-exam" style="width:200px;height:92px;padding:10px"><div style="font-size:11px">距 考研</div><div><span class="num" style="font-size:34px">22</span><b> 天</b></div><div style="font-size:10px;opacity:.8">2026.12.20 周日</div><div class="cover-emoji" style="font-size:60px">📚</div></div>
+      </div>
+      <button class="btn" onclick="closeSheets()">我知道了</button>
+      <div style="text-align:center;font-size:12px;color:var(--sub);margin-top:10px">☐ 不再提示</div>
+    </div>
+  </div>
+
+  <!-- pro sheet (paywall) -->
+  <div class="sheet" id="sh-paywall"><div class="grab"></div><h4>✦ Pro 功能</h4>
+    <div class="body" style="text-align:center"><p style="color:var(--sub);font-size:14px;margin-bottom:16px" id="pw-text">这个封面属于 Pro，一次解锁全部高级封面与皮肤。</p><button class="btn gold" onclick="closeSheets();go('pro')">查看 Pro · ¥12 买断</button><button class="btn ghost" onclick="closeSheets()">先换一个免费的</button></div>
+  </div>
+
+  <div class="menu" id="ctx"></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const CATS=[["all","全部"],["exam","考试"],["love","纪念"],["bday","生日"],["fest","节日"],["work","工作"],["trip","旅行"]];
+const EMOJI={exam:"📚",love:"💕",bday:"🎂",fest:"🧧",work:"💰",trip:"✈️"};
+const TODAY=new Date(2026,10,28);
+let events=[
+ {t:"考研",date:"2026-12-20",dir:"down",cat:"exam",cv:"cv-exam",pin:true,rep:"不重复"},
+ {t:"在一起",date:"2025-07-05",dir:"up",cat:"love",cv:"cv-love",pin:true,rep:"每年"},
+ {t:"春节",date:"2027-02-06",dir:"down",cat:"fest",cv:"cv-fest",lunar:"正月初一",rep:"每年"},
+ {t:"妈妈生日",date:"2027-01-07",dir:"down",cat:"bday",cv:"cv-bday",lunar:"腊月十八",rep:"每年"},
+ {t:"发工资",date:"2026-12-03",dir:"down",cat:"work",cv:"cv-work",rep:"每月"},
+ {t:"今天交房租",date:"2026-11-28",dir:"down",cat:"work",cv:"cv-work",rep:"每月"},
+ {t:"去大理",date:"2026-10-01",dir:"down",cat:"trip",cv:"cv-trip",rep:"不重复"},
+];
+let isEmpty=false,isPro=false,curCat="all",curDetail=0,navStack=[],editing=null;
+let form={};
+const $=id=>document.getElementById(id);
+const wk=["周日","周一","周二","周三","周四","周五","周六"];
+function parse(s){const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)}
+function diff(e){const d=Math.round((parse(e.date)-TODAY)/864e5);return e.dir==="up"?Math.abs(d)+1:d}
+function fmtDate(s){const d=parse(s);return `${s.replace(/-/g,".")} ${wk[d.getDay()]}`}
+function numHtml(e){const n=diff(e);if(e.dir==="down"&&n===0)return{n:"今天",u:"🎉",today:1};if(e.dir==="down"&&n<0)return{n:-n,u:"天前",past:1};return{n,u:"天"}}
+
+function go(s,noHist){
+  const cur=document.querySelector(".screen.on");
+  if(cur&&!noHist&&cur.id!=="s-"+s)navStack.push(cur.id.slice(2));
+  document.querySelectorAll(".screen").forEach(x=>x.classList.remove("on"));
+  $("s-"+s).classList.add("on");
+  const tab=["home","skins","me"].includes(s);
+  $("tabbar").style.display=tab?"flex":"none";
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on",b.dataset.t===s));
+  $("statusbar").style.color=(s==="detail"||s==="widgets"||s==="pro")?"#fff":"var(--ink)";
+  closeSheets();hideMenu();
+  if(s==="home")renderHome();if(s==="skins")renderSkins();if(s==="me")renderMe();
+  if(s==="pro")$("buy-btn").textContent=isPro?"已解锁 · 感谢支持 ❤️":"¥12 立即解锁";
+}
+function back(){go(navStack.pop()||"home",true)}
+
+function renderHome(){
+  $("chips").innerHTML=isEmpty?"":CATS.map(([k,v])=>`<button class="chip ${k===curCat?"on":""}" onclick="curCat='${k}';renderHome()">${v}</button>`).join("")+`<button class="chip" onclick="toast('新建自定义分类')">＋</button>`;
+  $("chips").style.display=isEmpty?"none":"flex";
+  if(isEmpty){
+    $("home-list").innerHTML=`<div class="empty"><div class="ill">🗓️</div><h3>记下第一个重要的日子</h3><p>选一个模板，改个日期就好</p><div class="tpl">
+      <div class="cv-exam" onclick="openCreate(null,'exam')"><b>🎓 考研</b><small>2026.12.20</small><div class="cover-emoji" style="font-size:70px">📚</div></div>
+      <div class="cv-love" onclick="openCreate(null,'love')"><b>💕 在一起</b><small>正数日 · 第 N 天</small><div class="cover-emoji" style="font-size:70px">💕</div></div>
+      <div class="cv-bday" onclick="openCreate(null,'bday')"><b>🎂 生日</b><small>支持农历 · 每年</small><div class="cover-emoji" style="font-size:70px">🎂</div></div>
+      <div class="cv-fest" onclick="openCreate(null,'fest')"><b>🧧 春节</b><small>2027.02.06</small><div class="cover-emoji" style="font-size:70px">🧧</div></div>
+    </div></div>`;return;}
+  const list=events.map((e,i)=>({...e,i})).filter(e=>curCat==="all"||e.cat===curCat);
+  if(!list.length){$("home-list").innerHTML=`<div class="empty"><div class="ill" style="font-size:56px">🍃</div><h3>这个分类还没有日子</h3><p></p><button class="btn" style="width:160px;margin:0 auto" onclick="openCreate(null,'${curCat}')">新建一个</button></div>`;return}
+  const pins=list.filter(e=>e.pin),rest=list.filter(e=>!e.pin);
+  let h="";
+  if(pins.length){const e=pins[0],x=numHtml(e);
+    h+=`<div class="hero ${e.cv}" onclick="openDetail(${e.i})" oncontextmenu="ctx(event,${e.i})"><span class="pin">📌 置顶 · ${pins.length}</span><div class="t">${e.dir==="up"?"":"距 "}${e.t}${e.dir==="up"?" 已经":""}</div><div class="n num">${x.n}<small>${x.u}</small></div><div class="d">${e.dir==="up"?"since ":""}${fmtDate(e.date)}${e.lunar?" · 农历"+e.lunar:""}</div><div class="cover-emoji" style="font-size:150px">${EMOJI[e.cat]}</div></div>
+    <div class="dots">${pins.map((_,k)=>`<i class="${k?"":"on"}"></i>`).join("")}</div>`;}
+  if(rest.length||pins.length>1)h+=`<div class="sec">全部日子 · 长按 / 右键卡片有更多操作</div>`;
+  [...pins.slice(1),...rest].forEach(e=>{const x=numHtml(e);
+    h+=`<div class="row ${x.past?"past":""} ${x.today?"today":""}" data-i="${e.i}" onclick="openDetail(${e.i})" oncontextmenu="ctx(event,${e.i})"><div class="thumb ${e.cv}">${EMOJI[e.cat]}</div><div class="mid"><b>${e.t}${e.rep!=="不重复"?`<span class="tagx">${e.rep}</span>`:""}${e.lunar?`<span class="tagx">农历</span>`:""}</b><span>${fmtDate(e.date)}${e.lunar?" · "+e.lunar:""}</span></div><div class="right"><div class="num">${x.n}</div><em>${x.today?"":x.past?"已过 · 可转正数":e.dir==="up"?"已经 · 天":"还有 · 天"}</em></div></div>`;});
+  h+=`<div style="text-align:center;color:var(--sub);font-size:12px;margin-top:10px">没有广告 · 数据只在你的手机里</div>`;
+  $("home-list").innerHTML=h;
+}
+function ctx(ev,i){ev.preventDefault();const m=$("ctx"),r=$("phone").getBoundingClientRect();
+  m.innerHTML=["📌 置顶 / 取消","✎ 编辑","↗ 分享","▦ 加到桌面","🗂 归档"].map((t,k)=>`<div onclick="ctxDo(${k},${i})">${t}</div>`).join("")+`<div class="red" onclick="ctxDo(9,${i})">🗑 删除</div>`;
+  m.style.left=Math.min(ev.clientX-r.left,190)+"px";m.style.top=Math.min(ev.clientY-r.top,560)+"px";m.classList.add("on")}
+function hideMenu(){$("ctx").classList.remove("on")}
+document.addEventListener("click",e=>{if(!e.target.closest(".menu"))hideMenu()});
+function ctxDo(k,i){hideMenu();if(k===0){events[i].pin=!events[i].pin;renderHome()}else if(k===1)openCreate(i);else if(k===2){openDetail(i);setTimeout(()=>sheet("share"),50)}else if(k===3)sheet("guide");else if(k===4)toast("已归档，可在 我的 → 归档 找回");else toast("确认删除「"+events[i].t+"」？（二次确认弹窗）")}
+
+/* create */
+const TPL={exam:{t:"考研",date:"2026-12-20",dir:"down",cat:"exam",cv:"cv-exam",rep:"不重复"},love:{t:"在一起",date:"2025-07-05",dir:"up",cat:"love",cv:"cv-love",rep:"每年"},bday:{t:"妈妈生日",date:"2027-01-07",dir:"down",cat:"bday",cv:"cv-bday",rep:"每年",lunar:"腊月十八"},fest:{t:"春节",date:"2027-02-06",dir:"down",cat:"fest",cv:"cv-fest",rep:"每年",lunar:"正月初一"}};
+const DATES=["2026-12-20","2027-01-01","2027-02-14","2026-11-28","2026-06-07","2025-07-05"];
+function openCreate(i,tpl){editing=(i==null?null:i);
+  form=JSON.parse(JSON.stringify(i!=null?events[i]:TPL[tpl]||TPL.exam));
+  form.remind=form.remind||[0];form.coverPro=false;
+  if(i==null&&!tpl){form.t="";}
+  $("create-title").textContent=i!=null?"编辑日子":"新建日子";$("del-btn").style.visibility=i!=null?"visible":"hidden";
+  $("f-title").value=form.t;go("create");renderForm()}
+function renderForm(){
+  [...$("dir-seg").children].forEach((b,k)=>b.classList.toggle("on",(k?"up":"down")===form.dir));
+  [...$("cal-seg").children].forEach((b,k)=>b.classList.toggle("on",!!form.lunar===!!k));
+  $("f-date").textContent=form.date+(form.lunar?" · 农历"+form.lunar:" · 公历");
+  $("f-repeat").textContent=form.rep;
+  $("cat-chips").innerHTML=CATS.slice(1).map(([k,v])=>`<button class="chip ${k===form.cat?"on":""}" onclick="form.cat='${k}';form.cv='cv-${k}';renderForm()">${EMOJI[k]} ${v}</button>`).join("")+`<button class="chip">＋ 自定义</button>`;
+  $("remind-chips").innerHTML=[["当天",0],["提前1天",1],["3天",3],["7天",7],["30天",30]].map(([t,v])=>`<button class="chip ${form.remind.includes(v)?"on":""}" onclick="toggleRemind(${v})">${t}</button>`).join("");
+  renderPreview()}
+function renderPreview(){form.t=$("f-title").value;const x=numHtml(form);
+  $("pv").className="preview "+form.cv;$("pv-t").textContent=(form.t||"给这个日子起个名字")+(form.dir==="up"?" · 已经":"");
+  $("pv-n").textContent=x.n;$("pv-u").textContent=x.u;$("pv-d").textContent=fmtDate(form.date)+(form.lunar?" · 农历"+form.lunar:"");
+  $("pv-e").textContent=EMOJI[form.cat]||"✨";
+  $("past-hint").style.display=(form.dir==="down"&&diff(form)<0)?"flex":"none";
+  $("f-cover").textContent=form.coverName||({exam:"插画 · 夜空书桌",love:"插画 · 粉色心动",bday:"插画 · 生日蛋糕",fest:"插画 · 红灯笼",work:"基础 · 暖阳条纹",trip:"基础 · 蓝天白云"}[form.cat]||"基础");}
+function setDir(d){form.dir=d;renderForm()}
+function cycleDate(){const k=(DATES.indexOf(form.date)+1)%DATES.length;form.date=DATES[k];renderForm();toast("原型：点击循环切换示例日期")}
+function toggleLunar(){form.lunar=form.lunar?null:"冬月廿一";if(form.lunar&&!["不重复","每年"].includes(form.rep))form.rep="每年";renderForm()}
+function cycleRepeat(){const opts=form.lunar?["不重复","每年"]:["不重复","每周","每月","每年"];form.rep=opts[(opts.indexOf(form.rep)+1)%opts.length];renderForm()}
+function toggleRemind(v){const r=form.remind;const k=r.indexOf(v);k>=0?r.splice(k,1):r.push(v);if(r.length&&!window._perm){window._perm=1;toast("首次开启提醒：先说明用途，再请求通知权限")}renderForm()}
+function saveEvent(){form.t=$("f-title").value.trim();if(!form.t){toast("给这个日子起个名字吧");$("f-title").focus();return}
+  if(form.coverPro&&!isPro){$("pw-text").textContent="你选的封面属于 Pro，解锁后即可保存使用。";sheet("paywall");return}
+  const first=!window._saved;window._saved=1;
+  if(editing!=null)events[editing]=form;else events.push(form);
+  isEmpty=false;const idx=editing!=null?editing:events.length-1;go("home");
+  setTimeout(()=>{const el=document.querySelector(`.row[data-i="${idx}"]`)||document.querySelector(".hero");if(el){el.classList.add("glow");el.scrollIntoView({block:"center"})}},30);
+  toast("已保存");if(first&&editing==null)setTimeout(()=>sheet("guide"),700)}
+function confirmLeave(){if(confirm("放弃修改？"))back()}
+
+/* cover sheet */
+const COVERS=[
+ [["cv-exam","夜空"],["cv-love","心动"],["cv-bday","奶油"],["cv-fest","喜庆"],["cv-trip","晴空"],["cv-work","暖阳"],["cv-exam","星点"],["cv-love","粉雾"],["cv-trip","海风"]],
+ [["cv-exam","夜空书桌",0],["cv-love","粉色心动",0],["cv-bday","生日蛋糕",0],["cv-fest","红灯笼",0],["cv-night","星夜·银河",1],["cv-mag","杂志·秋",1],["cv-trip","云端旅行",1],["cv-work","发薪日",1],["cv-night","星夜·流星",1]],
+ [["cv-photo","我的照片",1],["cv-photo","从相册选择",1]]];
+let coverIdx=0;
+function coverTab(k,b){coverIdx=k;[...$("cover-tabs").children].forEach(x=>x.classList.toggle("on",x===b));renderCovers()}
+function renderCovers(){$("cover-grid").innerHTML=COVERS[coverIdx].map(([c,n,p],k)=>`<div class="c ${c} ${form.cv===c&&form.coverName===n?"sel":""}" onclick="pickCover('${c}','${n}',${!!p})">${n}${p&&!isPro?'<span class="pro">PRO</span>':""}</div>`).join("");}
+function pickCover(c,n,p){form.cv=c;form.coverName=(["基础","插画","相册"][coverIdx])+" · "+n;form.coverPro=p;renderCovers();renderPreview();
+  $("pro-strip").style.display=(p&&!isPro)?"flex":"none"}
+
+/* detail */
+function openDetail(i){curDetail=i;const e=events[i],x=numHtml(e);
+  $("detail-bg").className=e.cv;
+  $("d-main").innerHTML=`<div class="t">${e.dir==="up"?e.t+" 已经":"距离 "+e.t}</div><div class="n num" id="d-num" onclick="cycleUnit()">${x.n}</div><div class="u" id="d-unit">${x.u}</div><div class="date">${fmtDate(e.date)}${e.lunar?"<br>农历 "+e.lunar:""}</div>`;
+  const created=new Date(2026,8,1),total=(parse(e.date)-created)/864e5,done=(TODAY-created)/864e5;
+  $("d-info").innerHTML=e.dir==="up"?`💕 点击数字切换单位：天 → 周 → 月 → 年<br>下一个纪念日：2027.07.05（第 2 个纪念日）`:x.past?`已经过去 ${x.n} 天 <button style="float:right;border:none;border-radius:8px;padding:2px 10px;background:#fff;color:var(--ink);cursor:pointer" onclick="events[curDetail].dir='up';openDetail(curDetail)">转为正数日</button>`:x.today?"🎉 就是今天！":`${e.rep!=="不重复"?"🔁 "+e.rep+"重复 · ":""}已等待 ${Math.round(done)} 天<div class="bar"><i style="width:${Math.min(100,done/total*100)}%"></i></div>`;
+  unitK=0;go("detail");const ink=["cv-bday","cv-work"].includes(e.cv);$("s-detail").classList.toggle("ink",ink);$("statusbar").style.color=ink?"#3A2A1E":"#fff"}
+let unitK=0;
+function cycleUnit(){const e=events[curDetail];if(e.dir!=="up")return;const d=diff(e);unitK=(unitK+1)%4;
+  const v=[[d,"天"],[`${Math.floor(d/7)}周${d%7}`,"天"],[`${Math.floor(d/30.44)}`,"个月"],[(d/365.25).toFixed(1),"年"]][unitK];
+  $("d-num").textContent=v[0];$("d-unit").textContent=v[1];$("d-num").style.fontSize=String(v[0]).length>4?"64px":"92px"}
+
+/* share */
+let posterCls="";
+function renderPoster(){const e=events[curDetail],x=numHtml(e);
+  $("poster").className=`poster ${posterCls} ${e.cv}`;
+  $("poster").innerHTML=`<div style="font-size:13px;font-weight:700">${e.dir==="up"?e.t+" 已经":"距离 "+e.t}</div><div><span class="num n">${x.n}</span><b> ${x.u}</b></div><div style="font-size:11px;opacity:.9">${fmtDate(e.date)}</div>${$("sig-sw").classList.contains("on")?'<div class="sig">⏳ 时光倒数</div>':""}`;}
+function posterFmt(c,b){posterCls=c;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b));if(c&&!isPro){toast("方图 / 长条为 Pro 版式（可预览）")}renderPoster()}
+function toggleSig(){if(!isPro){$("pw-text").textContent="去掉署名是 Pro 功能。";sheet("paywall");return}$("sig-sw").classList.toggle("on");renderPoster()}
+
+/* skins */
+let skinK=0;
+function skinTab(k,b){skinK=k;[...$("skin-tabs").children].forEach(x=>x.classList.toggle("on",x===b));renderSkins()}
+function renderSkins(){
+  const groups=skinK===0?[
+    ["基础系列 · 免费",[["cv-exam","夜空",0,1],["cv-love","心动",0],["cv-bday","奶油",0],["cv-trip","晴空",0]]],
+    ["插画暖卡 · 免费 4 款",[["cv-fest","红灯笼",0],["cv-work","发薪日",1],["cv-trip","云端旅行",1],["cv-love","粉色心动",0]]],
+    ["星夜系列",[["cv-night","银河",1],["cv-night","流星",1]]],
+    ["杂志刊系列",[["cv-mag","秋刊",1],["cv-photo","山野刊",1]]]]:[
+    ["基础卡片皮肤 · 免费",[["cv-exam","极光",0,1],["cv-bday","暖纸",0],["cv-trip","晴空",0],["cv-love","柔粉",0]]],
+    ["2×4 高级背景卡",[["cv-night","星夜",1],["cv-mag","杂志",1],["cv-photo","我的照片",1],["cv-fest","新春",1]]]];
+  $("skin-list").innerHTML=groups.map(([g,items])=>`<div class="sec">${g}</div><div class="skin-grid">${items.map(([c,n,p,use])=>`<div class="skin" onclick="${p&&!isPro?"$('pw-text').textContent='「"+n+"」属于 Pro 皮肤。';sheet('paywall')":"toast('已设为默认：'+'"+n+"')"}"><div class="pv ${c}"><span style="font-size:12px">距 考研</span><span class="num">22<small style="font-size:12px"> 天</small></span>${p&&!isPro?'<span class="pro">PRO</span>':""}</div><div class="meta"><b>${n}</b><em class="${use?"use":""}">${use?"使用中":p&&!isPro?"Pro":"免费"}</em></div></div>`).join("")}</div>`).join("");}
+
+/* me */
+const ACCENTS=["#FF7A45","#FF6E8E","#C75B39","#5B8DEF","#3E8E55"];
+function renderMe(){
+  const sw=(on)=>`<div class="switch ${on?"on":""}" onclick="event.stopPropagation();this.classList.toggle('on')"></div>`;
+  $("me-list").innerHTML=`<div class="pro-card" onclick="go('pro')">${isPro?"<b>已解锁 Pro ✦</b><small>感谢支持独立开发 ❤️</small>":"<b>解锁时光倒数 Pro</b><small>全部插画封面 · 照片封面 · 高级卡片皮肤</small><br><span class='go'>¥12 一次买断</span>"}</div>
+  <div class="glabel">偏好</div><div class="group">
+    <div class="field"><label style="width:auto;flex:1">默认提醒时间</label><span class="val">09:00</span><span class="arr">›</span></div>
+    <div class="field"><label style="width:auto;flex:1">正数日从第 1 天开始</label>${sw(1)}</div>
+    <div class="field"><label style="width:auto;flex:1">主题色</label><div class="dot-colors">${ACCENTS.map((c,k)=>`<i style="background:${c}" class="${getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()===c?"on":""}" onclick="setAccent('${c}')"></i>`).join("")}</div></div>
+    <div class="field"><label style="width:auto;flex:1">深色模式</label><span class="val">跟随系统</span><span class="arr">›</span></div></div>
+  <div class="glabel">数据</div><div class="group">
+    <div class="field" onclick="toast('已生成 时光倒数_备份_20261128.json → 系统保存面板')"><label style="width:auto;flex:1">备份导出</label><span class="arr">›</span></div>
+    <div class="field" onclick="toast('发现 7 个日子 → [合并] [覆盖]')"><label style="width:auto;flex:1">从备份恢复</label><span class="arr">›</span></div>
+    <div class="field"><label style="width:auto;flex:1">归档的日子</label><span class="val">2</span><span class="arr">›</span></div></div>
+  <div class="glabel">关于</div><div class="group">
+    <div class="field" onclick="toast('调起华为应用内评分')"><label style="width:auto;flex:1">给个好评 ⭐</label><span class="arr">›</span></div>
+    <div class="field"><label style="width:auto;flex:1">官方社群 / 联系我们</label><span class="arr">›</span></div>
+    <div class="field"><label style="width:auto;flex:1">隐私政策 · 用户协议</label><span class="arr">›</span></div>
+    <div class="field"><label style="width:auto;flex:1">版本</label><span class="val" style="color:var(--sub)">1.0.0</span></div></div>
+  <div style="text-align:center;font-size:12px;color:var(--sub);margin:10px 0">无账号 · 无广告 · 数据只保存在本机</div>`;}
+function setAccent(c){document.documentElement.style.setProperty("--accent",c);renderMe()}
+
+/* sheets & misc */
+function sheet(n){closeSheets(true);$("mask").classList.add("on");$("sh-"+n).classList.add("on");if(n==="cover"){renderCovers();$("pro-strip").style.display="none"}if(n==="share")renderPoster()}
+function closeSheets(){$("mask").classList.remove("on");document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on"))}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),1800)}
+function toggleEmpty(){isEmpty=!isEmpty;go("home")}
+function togglePro(){isPro=!isPro;$("pro-state").textContent=isPro?"Pro":"免费";toast(isPro?"已切换为 Pro 状态":"已切换为免费状态");const s=document.querySelector(".screen.on").id.slice(2);go(s,true)}
+function buyPro(){if(isPro)return;isPro=true;$("pro-state").textContent="Pro";toast("购买成功 ✦ 感谢支持");setTimeout(back,700)}
+renderHome();
+/* FAB：向下滚动时收起，避免遮挡列表右侧数字 */
+(function(){let y=0;$("home-list").addEventListener("scroll",e=>{const t=e.target.scrollTop;document.querySelector("#s-home .fab").style.transform=t>y&&t>40?"translateY(160px)":"none";y=t})})();
+/* 截图/评审直达：prototype.html#detail #create #cover #share #skins #me #pro #guide #widgets #empty */
+(function(){const h=location.hash.slice(1);if(!h)return;
+  const A={detail:()=>openDetail(1),create:()=>openCreate(0),cover:()=>{openCreate(0);coverTab(1,$("cover-tabs").children[1]);sheet("cover");renderCovers()},share:()=>{openDetail(0);sheet("share")},guide:()=>sheet("guide"),empty:()=>toggleEmpty()};
+  (A[h]||(()=>go(h)))();})();
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <!-- Import style -->
+  <link rel="stylesheet" href="../../index.css" />
+  <link rel="stylesheet" href="../../prettify.css" />
+  <!-- Import Vue 3 -->
+  <script src="../../vue.global.prod.js"></script>
+  <!-- Import component library -->
+  <script src="../../index.full.min.js"></script>
+  <script src="../../prettify.js"></script>
+  <meta charset="UTF-8">
+  <title>Coverage</title>
+</head>
+
+<body>
+  <div id="app" class="common-layout">
+    <el-container>
+      <el-header>
+        <el-row :gutter="10">
+          <el-col :span="5">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <el-link type="primary" :href="relativeHome">
+                    <h2>&lt;</h2>
+                  </el-link>
+                </el-text></div>
+              <div><el-text class="mx-1 "><h2>{{title}}</h2></el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info"></el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.functions.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Functions</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.functions.covered}}/{{file.summary.functions.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.branches.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Branches</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.branches.covered}}/{{file.summary.branches.total}}</el-text></div>
+            </el-space>
+          </el-col>
+          <el-col :span="3">
+            <el-space :size="size" spacer="">
+              <div><el-text class="mx-1 ">
+                  <h2>{{file.summary.lines.pct}}%</h2>
+                </el-text></div>
+              <div><el-text class="mx-1 ">Lines</el-text></div>
+              <div><el-text class="mx-1 "
+                  type="info">{{file.summary.lines.covered}}/{{file.summary.lines.total}}</el-text></div>
+            </el-space>
+          </el-col>
+        </el-row>
+        <el-divider />
+      </el-header>
+      <el-main>
+        <el-row>
+        </el-row>
+        <pre>
+          <table class="coverage">
+            <tr>
+              <td class="line-count quiet">
+                <pre class="prettyprint lang-js">
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+                </pre>
+        </td>
+        <td class="text">
+          <pre class="prettyprint linenums lang-js">
+import { CardFace1x2 } from &#39;../CardFaces&#39;; 
+ 
+const storage: LocalStorage = new LocalStorage(); 
+ 
+/** Card1x2：卡片进程里的入口页，只负责把注入的数据转交给 CardFaces。 */ 
+@Entry(storage) 
+@Component 
+struct Card1x2 { 
+  @LocalStorageProp(&#39;hasData&#39;) hasData: boolean = false; 
+  @LocalStorageProp(&#39;title&#39;) title: string = &#39;&#39;; 
+  @LocalStorageProp(&#39;numberText&#39;) numberText: string = &#39;&#39;; 
+  @LocalStorageProp(&#39;unitText&#39;) unitText: string = &#39;&#39;; 
+  @LocalStorageProp(&#39;emoji&#39;) emoji: string = &#39;&#39;; 
+  @LocalStorageProp(&#39;accentHex&#39;) accentHex: string = &#39;#4361EE&#39;; 
+  @LocalStorageProp(&#39;eventId&#39;) eventId: string = &#39;&#39;; 
+ 
+  build() { 
+    Stack() { 
+    CardFace1x2({ 
+      hasData: this.hasData, 
+      title: this.title, 
+      numberText: this.numberText, 
+      unitText: this.unitText, 
+      emoji: this.emoji, 
+      accentHex: this.accentHex, 
+      eventId: this.eventId, 
+      interactive: true 
+    }) 
+    } 
+    .width(&#39;100%&#39;) 
+    .height(&#39;100%&#39;) 
+  } 
+} 
+
+              </pre>
+        </td>
+        </tr>
+        </table>
+        </pre>
+      </el-main>
+      <el-footer align="middle" class="footer">
+        Code coverage generated by <el-link href="https://github.com/SMAT-Lab/bjc" type="primary"
+          target="_blank">bjc</el-link> at {{date}}
+      </el-footer>
+    </el-container>
+  </div>
+</body>
+
+<script>
+  const App = {
+    data() {
+      return {"date":"Sat Nov 28 2026 10:48:22 GMT+0800 (China Standard Time)","file":{"version":"bjc v1.0.0","versionCode":10000,"path":"/Users/echo/workspace/arkts/moment-countdown/entry/src/main/ets/widget/pages/Card1x2.ets","hash":"b06fb53b5ca1bc3aa7d2dcd7a892c10b62e359f14caafa4656bab8d5fa779da0","lineCnt":34,"count":0,"projectPath":"/Users/echo/workspace/arkts/moment-countdown","projectPathHash":"941752574af3fb97429f73ed07ab3bee28f6e5d49b99b92dbd5c5c8bcd1759bf","functions":[{"name":"hasData","count":0,"regions":[{"startLoc":{"line":9,"col":32},"endLoc":{"line":9,"col":39},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":0},{"name":"hasData","count":0,"regions":[{"startLoc":{"line":9,"col":32},"endLoc":{"line":9,"col":48},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":1},{"name":"title","count":0,"regions":[{"startLoc":{"line":10,"col":30},"endLoc":{"line":10,"col":35},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":2},{"name":"title","count":0,"regions":[{"startLoc":{"line":10,"col":30},"endLoc":{"line":10,"col":43},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":3},{"name":"numberText","count":0,"regions":[{"startLoc":{"line":11,"col":35},"endLoc":{"line":11,"col":45},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":4},{"name":"numberText","count":0,"regions":[{"startLoc":{"line":11,"col":35},"endLoc":{"line":11,"col":53},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":5},{"name":"unitText","count":0,"regions":[{"startLoc":{"line":12,"col":33},"endLoc":{"line":12,"col":41},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":6},{"name":"unitText","count":0,"regions":[{"startLoc":{"line":12,"col":33},"endLoc":{"line":12,"col":49},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":7},{"name":"emoji","count":0,"regions":[{"startLoc":{"line":13,"col":30},"endLoc":{"line":13,"col":35},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":8},{"name":"emoji","count":0,"regions":[{"startLoc":{"line":13,"col":30},"endLoc":{"line":13,"col":43},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":9},{"name":"accentHex","count":0,"regions":[{"startLoc":{"line":14,"col":34},"endLoc":{"line":14,"col":43},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":10},{"name":"accentHex","count":0,"regions":[{"startLoc":{"line":14,"col":34},"endLoc":{"line":14,"col":51},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":11},{"name":"eventId","count":0,"regions":[{"startLoc":{"line":15,"col":32},"endLoc":{"line":15,"col":39},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":12},{"name":"eventId","count":0,"regions":[{"startLoc":{"line":15,"col":32},"endLoc":{"line":15,"col":47},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":13},{"name":"initialRender","count":0,"regions":[{"startLoc":{"line":17,"col":3},"endLoc":{"line":32,"col":4},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":14},{"name":"anonymous_1","count":0,"regions":[{"startLoc":{"line":18,"col":5},"endLoc":{"line":31,"col":19},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":15},{"name":"anonymous_2","count":0,"regions":[{"startLoc":{"line":19,"col":5},"endLoc":{"line":27,"col":24},"count":0,"ignored":0}],"branches":[],"ignored":0,"index":16}],"exeLine":{"0":1,"1":3,"2":6,"3":8,"4":9,"5":10,"6":11,"7":12,"8":13,"9":14,"10":15,"11":17,"12":18,"13":19,"14":20,"15":21,"16":22,"17":23,"18":24,"19":25,"20":26,"21":27,"22":30,"23":31},"summary":{"lines":{"total":20,"covered":0,"pct":0,"executedLineCount":[-1,-1,-1,-1,-1,-1,-1,-1,-1,0,0,0,0,0,0,0,-1,0,0,0,0,0,0,0,0,0,0,0,-1,-1,0,0,-1,-1,-1]},"functions":{"total":17,"covered":0,"pct":0},"branches":{"total":0,"covered":0,"pct":100}}},"title":"Card1x2.ets.html","relativeHome":"../../index.html"};
+    }
+  };
+
+  const app = Vue.createApp(App);
+  app.use(ElementPlus);
+  app.mount("#app");
+
+  window.onload = function () {
+    prettyPrint();
+  }
+</script>
+
+<style scoped>
+  table.coverage {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 0 0;
+    padding: 0;
+  }
+
+  table.coverage td {
+    margin: 0;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  table.coverage td.line-count {
+    width: 12%;
+    text-align: right;
+    padding: 0 5px 0 20px;
+  }
+
+  table.coverage td.line-coverage {
+    text-align: right;
+    padding-right: 10px;
+    min-width: 20px;
+  }
+
+  table.coverage td span.cline-any {
+    display: inline-block;
+    padding: 0 5px;
+    width: 100%;
+    height: 18px;
+  }
+
+  .low,
+  .cline-no {
+    background: #FCE1E5
+  }
+
+  .high,
+  .cline-yes {
+    background: rgb(230, 245, 208)
+  }
+
+  span.cline-neutral {
+    background: #eaeaea;
+  }
+
+  pre.prettyprint {
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .el-main {
+    box-sizing: border-box;
+    display: block;
+    flex: 1;
+    flex-basis: auto;
+    overflow: auto;
+    padding: var(--el-main-padding)
+  }
+
+  .el-container {
+    min-height: 100vh;
+    height: 100%;
+  }
+
+  .footer {
+    font-size: small;
+  }
+
+  .el-row {
+    margin-bottom: 20px;
+  }
+
+  .el-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .el-col {
+    border-radius: 4px;
+  }
+
+  .green {
+    color: var(--el-color-success);
+  }
+
+  .red {
+    color: var(--el-color-error);
+  }
+
+  .linenums li {
+    height: 18px;
+    line-height: 18px;
+  }
+
+  li.L0,
+  li.L1,
+  li.L2,
+  li.L3,
+  li.L5,
+  li.L6,
+  li.L7,
+  li.L8 {
+    list-style-type: decimal
+  }
+
+  .el-col-5 {
+    max-width: 100%;
+  }
+
+  .el-col-3 {
+    max-width: 100%;
+  }
+
+</style>
+
+</html>

@@ -1,0 +1,513 @@
+import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
+import { hilog } from '@kit.PerformanceAnalysisKit';
+import { AccentPalette, accentPalette } from '../common/Constants';
+import { Layout } from '../common/Layout';
+import { ThemeManager } from '../common/ThemeManager';
+import {
+  AppSettings,
+  BreakpointType,
+  Category,
+  CountdownEvent,
+  EventView,
+  NavRequest,
+  NavTarget
+} from '../common/Types';
+import { compareEvents, computeView, todayLocal } from '../model/DateCalc';
+import { SolarDate } from '../model/LunarCalendar';
+import { defaultSettings, emptyEvent, EventDatabase, newEventId } from './EventDatabase';
+import { BackupFile } from '../services/BackupService';
+import { CardService } from '../services/CardService';
+import { ReminderService } from '../services/ReminderService';
+import { ReviewPrompt } from '../services/ReviewPrompt';
+
+const TAG: string = 'MomentStore';
+
+type NavHandler = (req: NavRequest) => void;
+
+/**
+ * 应用级状态：唯一的数据入口。页面不直接碰数据库，增删改都走这里，
+ * 这样「改完日子 → 刷新桌面卡片 → 重排提醒」永远一起发生，不会漏。
+ */
+@ObservedV2
+export class AppStore {
+  private static instance: AppStore | null = null;
+
+  static getInstance(): AppStore {
+    if (!AppStore.instance) {
+      AppStore.instance = new AppStore();
+    }
+    return AppStore.instance;
+  }
+
+  private db: EventDatabase = new EventDatabase();
+  private context: common.UIAbilityContext | null = null;
+  private navHandler: NavHandler | null = null;
+
+  @Trace initialized: boolean = false;
+  @Trace privacyAccepted: boolean = false;
+  @Trace settings: AppSettings = defaultSettings();
+  @Trace events: CountdownEvent[] = [];
+  @Trace categories: Category[] = [];
+  /** 「今天」。跨零点时由首页的轻量定时器推进，所有天数随之重算。 */
+  @Trace today: SolarDate = todayLocal();
+  @Trace currentBreakpoint: BreakpointType = 'sm';
+  @Trace windowWidthVp: number = 360;
+  @Trace windowHeightVp: number = 780;
+  /** 系统状态栏 / 手势条高度（vp），沉浸式页面用它留白 */
+  @Trace safeTopVp: number = 0;
+  @Trace safeBottomVp: number = 0;
+  @Trace dark: boolean = false;
+  @Trace pendingNav: NavRequest | null = null;
+  /** 三个 Tab 各自一条导航栈（lg 下首页那条是「列表 | 详情」分栏）。由 Index 创建并注入。 */
+  homeStack: NavPathStack = new NavPathStack();
+  skinsStack: NavPathStack = new NavPathStack();
+  meStack: NavPathStack = new NavPathStack();
+  @Trace activeTab: number = 0;
+  /** 2in1 快捷键 Ctrl+F：加一让首页把焦点交给搜索框 */
+  @Trace searchFocusTick: number = 0;
+  /** 保存后让首页高亮那一张卡片并滚到可见 */
+  @Trace highlightId: string = '';
+  @Trace highlightTick: number = 0;
+  /** 首次保存后弹一次「加到桌面」引导；加一让 Index 打开引导 */
+  @Trace guideTick: number = 0;
+  /** 引导面板是否展开（面板统一挂在 Index 根部，返回键由 Index 收口） */
+  @Trace guideVisible: boolean = false;
+  /** 当前展开的页内底部面板数量：> 0 时手机布局的底部标签栏先让位（面板画在标签栏下面） */
+  @Trace tabSheetDepth: number = 0;
+
+  get isPro(): boolean {
+    return this.settings.pro;
+  }
+
+  get palette(): AccentPalette {
+    return accentPalette(this.settings.accent, this.dark);
+  }
+
+  viewOf(event: CountdownEvent): EventView {
+    return computeView(event, this.today, this.settings.countFrom, this.settings.leapDayRule);
+  }
+
+  /** 未归档的日子，置顶在前、按生效日期由近到远。 */
+  get activeViews(): EventView[] {
+    const out: EventView[] = [];
+    for (const event of this.events) {
+      if (!event.archived) {
+        out.push(this.viewOf(event));
+      }
+    }
+    out.sort(compareEvents);
+    return out;
+  }
+
+  get archivedViews(): EventView[] {
+    const out: EventView[] = [];
+    for (const event of this.events) {
+      if (event.archived) {
+        out.push(this.viewOf(event));
+      }
+    }
+    return out;
+  }
+
+  get createdCount(): number {
+    let total: number = 0;
+    for (const event of this.events) {
+      if (!event.archived) {
+        total++;
+      }
+    }
+    return total;
+  }
+
+  categoryOf(id: string): Category | null {
+    for (const category of this.categories) {
+      if (category.id === id) {
+        return category;
+      }
+    }
+    return null;
+  }
+
+  eventById(id: string): CountdownEvent | null {
+    for (const event of this.events) {
+      if (event.id === id) {
+        return event;
+      }
+    }
+    return null;
+  }
+
+  viewById(id: string): EventView | null {
+    const event: CountdownEvent | null = this.eventById(id);
+    return event ? this.viewOf(event) : null;
+  }
+
+  newEvent(): CountdownEvent {
+    return emptyEvent();
+  }
+
+  newId(): string {
+    return newEventId();
+  }
+
+  getContext(): common.UIAbilityContext | null {
+    return this.context;
+  }
+
+  async init(context: common.UIAbilityContext): Promise<void> {
+    this.context = context;
+    try {
+      await this.db.open(context);
+      this.dark = ThemeManager.isDarkNow();
+      await this.reload();
+      this.privacyAccepted = this.settings.privacyAccepted;
+      ThemeManager.applyMode(this.settings.themeMode);
+      this.initialized = true;
+      if (this.pendingNav && this.navHandler) {
+        const req: NavRequest = this.pendingNav;
+        this.pendingNav = null;
+        this.navHandler(req);
+      }
+    } catch (e) {
+      hilog.error(0x0001, TAG, 'init failed: %{public}s', JSON.stringify(e));
+      this.initialized = true;
+    }
+  }
+
+  async acceptPrivacy(): Promise<void> {
+    this.privacyAccepted = true;
+    const next: AppSettings = this.cloneSettings();
+    next.privacyAccepted = true;
+    await this.persistSettings(next);
+  }
+
+  private async reload(): Promise<void> {
+    this.events = await this.db.listEvents(true);
+    this.categories = await this.db.listCategories();
+    this.settings = await this.db.loadSettings();
+  }
+
+  /** 任何改动之后的收尾：刷新卡片快照与桌面卡片、重排提醒。失败都不影响已保存的数据。 */
+  private async afterChange(): Promise<void> {
+    if (!this.context) {
+      return;
+    }
+    CardService.syncFromApp(this.context, this.events, this.settings).catch((e: Error) => {
+      hilog.warn(0x0001, TAG, 'card sync failed: %{public}s', e.message);
+    });
+    ReminderService.reschedule(this.context, this.events, this.settings).catch((e: Error) => {
+      hilog.warn(0x0001, TAG, 'reminders failed: %{public}s', e.message);
+    });
+  }
+
+  /** 新建或编辑。调用方先把表单填进一个完整的事件对象。 */
+  async saveEvent(event: CountdownEvent, isNew: boolean): Promise<void> {
+    event.updatedAt = Date.now();
+    if (isNew) {
+      event.createdAt = Date.now();
+    }
+    await this.db.upsertEvent(event);
+    if (isNew) {
+      this.events.push(event);
+    } else {
+      for (let i: number = 0; i < this.events.length; i++) {
+        if (this.events[i].id === event.id) {
+          // 必须用 splice 换掉整项：按下标赋值（events[i] = x）不会触发 V2 的更新，界面会停在旧数据
+          this.events.splice(i, 1, event);
+        }
+      }
+    }
+    await this.afterChange();
+    this.highlightId = event.id;
+    this.highlightTick++;
+    if (isNew && this.context) {
+      ReviewPrompt.maybePrompt(this.context, this.createdCount).catch(() => {});
+    }
+  }
+
+  private replaceEvent(next: CountdownEvent): void {
+    for (let i: number = 0; i < this.events.length; i++) {
+      if (this.events[i].id === next.id) {
+        // 同上：用 splice 换项，下标赋值不会触发界面更新
+        this.events.splice(i, 1, next);
+      }
+    }
+  }
+
+  async deleteEvent(id: string): Promise<void> {
+    await this.db.deleteEvent(id);
+    const kept: CountdownEvent[] = [];
+    for (const event of this.events) {
+      if (event.id !== id) {
+        kept.push(event);
+      }
+    }
+    this.events = kept;
+    await this.afterChange();
+  }
+
+  async togglePin(id: string): Promise<void> {
+    const event: CountdownEvent | null = this.eventById(id);
+    if (!event) {
+      hilog.warn(0x0001, TAG, 'togglePin: event not found %{public}s', id);
+      return;
+    }
+    const next: CountdownEvent = this.cloneEvent(event);
+    next.pinned = !next.pinned;
+    next.updatedAt = Date.now();
+    try {
+      await this.db.upsertEvent(next);
+    } catch (e) {
+      hilog.error(0x0001, TAG, 'togglePin failed: %{public}s', JSON.stringify(e));
+      return;
+    }
+    this.replaceEvent(next);
+    hilog.info(0x0001, TAG, 'togglePin %{public}s -> %{public}d', id, next.pinned ? 1 : 0);
+  }
+
+  async setArchived(id: string, archived: boolean): Promise<void> {
+    const event: CountdownEvent | null = this.eventById(id);
+    if (!event) {
+      return;
+    }
+    const next: CountdownEvent = this.cloneEvent(event);
+    next.archived = archived;
+    next.pinned = archived ? false : next.pinned;
+    next.updatedAt = Date.now();
+    await this.db.upsertEvent(next);
+    this.replaceEvent(next);
+    await this.afterChange();
+  }
+
+  /** 已过期的倒数日一键转成从那天开始数的正数日。 */
+  async convertToCountUp(id: string): Promise<void> {
+    const event: CountdownEvent | null = this.eventById(id);
+    if (!event) {
+      return;
+    }
+    const next: CountdownEvent = this.cloneEvent(event);
+    next.direction = 'up';
+    next.repeat = 'none';
+    next.updatedAt = Date.now();
+    await this.db.upsertEvent(next);
+    this.replaceEvent(next);
+    await this.afterChange();
+  }
+
+  async addCategory(name: string, emoji: string): Promise<Category | null> {
+    const trimmed: string = name.trim().substring(0, 8);
+    if (!trimmed) {
+      return null;
+    }
+    const category: Category = {
+      id: `c${newEventId()}`, name: trimmed, emoji: emoji || '✨', builtin: false, sortOrder: this.categories.length
+    };
+    await this.db.upsertCategory(category);
+    this.categories.push(category);
+    return category;
+  }
+
+  /** 自定义分类删除后，挂在它下面的日子归到「生活」。内置分类不可删。 */
+  async removeCategory(id: string): Promise<void> {
+    const category: Category | null = this.categoryOf(id);
+    if (!category || category.builtin) {
+      return;
+    }
+    await this.db.deleteCategory(id);
+    const kept: Category[] = [];
+    for (const item of this.categories) {
+      if (item.id !== id) {
+        kept.push(item);
+      }
+    }
+    this.categories = kept;
+    for (const event of this.events) {
+      if (event.categoryId === id) {
+        const next: CountdownEvent = this.cloneEvent(event);
+        next.categoryId = 'life';
+        await this.db.upsertEvent(next);
+        this.replaceEvent(next);
+      }
+    }
+  }
+
+  cloneSettings(): AppSettings {
+    const s: AppSettings = this.settings;
+    const out: AppSettings = {
+      defaultRemindTime: s.defaultRemindTime,
+      countFrom: s.countFrom,
+      leapDayRule: s.leapDayRule,
+      accent: s.accent,
+      themeMode: s.themeMode,
+      pro: s.pro,
+      privacyAccepted: s.privacyAccepted,
+      guideDismissed: s.guideDismissed,
+      guideShownOnce: s.guideShownOnce,
+      cardSkin1x2: s.cardSkin1x2,
+      cardSkin2x2: s.cardSkin2x2,
+      cardSkin2x4: s.cardSkin2x4,
+      defaultCoverId: s.defaultCoverId
+    };
+    return out;
+  }
+
+  cloneEvent(event: CountdownEvent): CountdownEvent {
+    const out: CountdownEvent = {
+      id: event.id,
+      title: event.title,
+      targetDate: event.targetDate,
+      isLunar: event.isLunar,
+      lunarYear: event.lunarYear,
+      lunarMonth: event.lunarMonth,
+      lunarDay: event.lunarDay,
+      isLeapMonth: event.isLeapMonth,
+      direction: event.direction,
+      repeat: event.repeat,
+      categoryId: event.categoryId,
+      pinned: event.pinned,
+      archived: event.archived,
+      coverId: event.coverId,
+      customBgPath: event.customBgPath,
+      remindDays: event.remindDays.slice(),
+      remindTime: event.remindTime,
+      note: event.note,
+      createdAt: event.createdAt,
+      updatedAt: event.updatedAt,
+      sortOrder: event.sortOrder
+    };
+    return out;
+  }
+
+  async persistSettings(next: AppSettings): Promise<void> {
+    this.settings = next;
+    await this.db.saveSettings(next);
+    await this.afterChange();
+  }
+
+  /** 第一次新建成功后调用：只弹一次，并把「已弹过」记进设置。 */
+  requestFirstSaveGuide(): void {
+    if (this.settings.guideShownOnce) {
+      return;
+    }
+    const next: AppSettings = this.cloneSettings();
+    next.guideShownOnce = true;
+    this.persistSettings(next).catch(() => {});
+    this.guideTick++;
+  }
+
+  async setPro(value: boolean): Promise<void> {
+    const next: AppSettings = this.cloneSettings();
+    next.pro = value;
+    await this.persistSettings(next);
+  }
+
+  /**
+   * 从备份导入。overwrite = 用备份整体替换；否则按 id 合并，备份里的同 id 日子覆盖本地。
+   * 返回导入后的日子总数。
+   */
+  async importBackup(file: BackupFile, overwrite: boolean): Promise<number> {
+    if (overwrite) {
+      for (const event of this.events) {
+        await this.db.deleteEvent(event.id);
+      }
+      this.events = [];
+    }
+    const existingIds: Set<string> = new Set<string>();
+    for (const event of this.events) {
+      existingIds.add(event.id);
+    }
+    for (const category of file.categories) {
+      if (!this.categoryOf(category.id)) {
+        const imported: Category = {
+          id: category.id, name: category.name, emoji: category.emoji, builtin: false, sortOrder: this.categories.length
+        };
+        await this.db.upsertCategory(imported);
+        this.categories.push(imported);
+      }
+    }
+    const seen: Set<string> = new Set<string>();
+    for (const item of file.events) {
+      if (seen.has(item.id)) {
+        continue;
+      }
+      seen.add(item.id);
+      const event: CountdownEvent = this.cloneEvent(item);
+      event.archived = false;
+      await this.db.upsertEvent(event);
+      if (!existingIds.has(event.id)) {
+        this.events.push(event);
+        existingIds.add(event.id);
+      } else {
+        this.replaceEvent(event);
+      }
+    }
+    await this.afterChange();
+    return this.events.length;
+  }
+
+  // ------------------------------------------------------------------ 导航与窗口
+
+  registerNavHandler(handler: NavHandler): void {
+    this.navHandler = handler;
+    if (this.pendingNav) {
+      const req: NavRequest = this.pendingNav;
+      this.pendingNav = null;
+      setTimeout(() => {
+        handler(req);
+      }, 80);
+    }
+  }
+
+  /** 桌面卡片 / 快捷方式 / 提醒通知 → 打开某个页面。页面还没就绪时先暂存。 */
+  requestNav(target: string, eventId: string = ''): void {
+    const req: NavRequest = { target: this.parseTarget(target), eventId: eventId };
+    if (this.navHandler && this.initialized) {
+      this.navHandler(req);
+    } else {
+      this.pendingNav = req;
+    }
+  }
+
+  private parseTarget(target: string): NavTarget {
+    if (target === 'create' || target === 'archive' || target === 'skins') {
+      return target;
+    }
+    return 'event';
+  }
+
+  updateWindow(widthVp: number, heightVp: number = 0): void {
+    this.windowWidthVp = Math.round(widthVp);
+    if (heightVp > 0) {
+      this.windowHeightVp = Math.round(heightVp);
+    }
+    this.currentBreakpoint = Layout.resolveBreakpoint(widthVp, this.currentBreakpoint);
+    this.dark = ThemeManager.isDarkNow();
+  }
+
+  updateSafeArea(topVp: number, bottomVp: number): void {
+    this.safeTopVp = Math.round(topVp);
+    this.safeBottomVp = Math.round(bottomVp);
+  }
+
+  /** 跨零点：日期变了才推进，避免每分钟都触发全量重算。 */
+  refreshToday(): void {
+    const now: SolarDate = todayLocal();
+    if (now.year !== this.today.year || now.month !== this.today.month || now.day !== this.today.day) {
+      this.today = now;
+      this.afterChange().catch(() => {});
+    }
+    const dark: boolean = ThemeManager.isDarkNow();
+    if (dark !== this.dark) {
+      this.dark = dark;
+    }
+  }
+
+  showToast(message: string): void {
+    try {
+      promptAction.showToast({ message: message, duration: 1800 });
+    } catch (_e) {
+      // 非 UI 上下文时静默
+    }
+  }
+}

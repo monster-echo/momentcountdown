@@ -1,0 +1,72 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "时光倒数主模块：本地倒数日 / 纪念日与桌面服务卡片"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "时光倒数"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "时光倒数"
+    },
+    {
+      "name": "CardEditAbility_label",
+      "value": "编辑桌面卡片"
+    },
+    {
+      "name": "CardEditAbility_desc",
+      "value": "选择桌面卡片展示的日子与皮肤"
+    },
+    {
+      "name": "card_edit_title",
+      "value": "编辑卡片"
+    },
+    {
+      "name": "widget_display_name",
+      "value": "时光倒数卡片"
+    },
+    {
+      "name": "widget_1x2_name",
+      "value": "极简数字卡"
+    },
+    {
+      "name": "widget_1x2_desc",
+      "value": "一行展示最近的日子"
+    },
+    {
+      "name": "widget_2x2_name",
+      "value": "标准倒数卡"
+    },
+    {
+      "name": "widget_2x2_desc",
+      "value": "标题、天数和日期"
+    },
+    {
+      "name": "widget_2x4_name",
+      "value": "双日子大卡"
+    },
+    {
+      "name": "widget_2x4_desc",
+      "value": "同时盯住两个日子"
+    },
+    {
+      "name": "shortcut_new",
+      "value": "新建日子"
+    },
+    {
+      "name": "widget_empty",
+      "value": "还没有日子"
+    },
+    {
+      "name": "widget_deleted",
+      "value": "日子已删除"
+    },
+    {
+      "name": "widget_hint",
+      "value": "点此打开时光倒数新建"
+    }
+  ]
+}
