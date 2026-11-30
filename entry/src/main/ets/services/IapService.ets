@@ -45,7 +45,7 @@ interface PurchaseOrderPayload {
 }
 
 const TAG: string = 'MomentIap';
-const UNSUPPORTED_MSG: string = '当前设备不支持应用内购买';
+const UNSUPPORTED_MSG: string = '暂不可用';
 const MAX_QUERY_PAGES: number = 5;
 
 export class IapService {
@@ -128,7 +128,6 @@ export class IapService {
         return { success: false, message: '支付未完成或已撤销' };
       }
       await IapService.finishOrder(context, payload.purchaseToken, payload.purchaseOrderId);
-      hilog.info(0x0001, TAG, 'purchase ok order=%{public}s', payload.purchaseOrderId);
       return { success: true, message: '已解锁 Pro' };
     } catch (e) {
       hilog.error(0x0001, TAG, 'purchase failed: %{public}s', IapService.errText(e));
