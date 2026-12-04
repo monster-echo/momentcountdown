@@ -238,7 +238,7 @@ export struct EventDetailPage {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.withPosterFile((path: string) => {
       return PosterService.share(ctx, path, `${this.current().event.title} · 时光倒数`);
-    }, '当前设备不支持系统分享', '', '');
+    }, '暂不可用', '', '');
   }
 
   private convertToCountUp(): void {
@@ -271,7 +271,8 @@ export struct EventDetailPage {
           .maxLines(1)
       }
     }
-    .width(96)
+    .layoutWeight(1)
+    .constraintSize({ maxWidth: 96 })
     .height(56)
     .borderRadius(Layout.R_CONTROL)
     .backgroundColor(ink === '#3A2A1E' ? '#8CFFFFFF' : '#30FFFFFF')
@@ -634,7 +635,7 @@ export struct EventDetailPage {
         this.cycleUnit();
       })
 
-      Text(view.dateText)
+      Text(`${EventText.directionLabel(view) !== '' ? EventText.directionLabel(view) + ' · ' : ''}${view.dateText}`)
         .fontSize(14)
         .fontColor(EventText.inkOf(view))
         .textAlign(TextAlign.Center)
@@ -726,10 +727,10 @@ export struct EventDetailPage {
           })
         }
         .width('100%')
-        .justifyContent(FlexAlign.SpaceAround)
+        .justifyContent(FlexAlign.Center)
         .padding({
-          left: Layout.S24,
-          right: Layout.S24,
+          left: Layout.S16,
+          right: Layout.S16,
           top: Layout.S16,
           bottom: Layout.S24 + (Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp)
         })
@@ -777,7 +778,7 @@ export struct EventDetailPage {
         BottomSheet({
           show: this.showGuide,
           title: '放到桌面',
-          panelHeight: Math.min(420, this.store.windowHeightVp - 120),
+          panelHeight: Math.min(440, this.store.windowHeightVp - 120),
           bottomInset: Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp,
           onClose: () => {
             this.showGuide = false;

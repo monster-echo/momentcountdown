@@ -59,6 +59,17 @@ export class EventText {
     return view.captionText;
   }
 
+  /** 大卡/详情日期前的方向词，避免「13481 天」被当成倒数 */
+  static directionLabel(view: EventView): string {
+    if (view.state === 'today') {
+      return '';
+    }
+    if (view.state === 'past') {
+      return '已过';
+    }
+    return view.event.direction === 'up' ? '已经' : '还有';
+  }
+
   /** 每年重复的角标：3 岁 / 第 2 年 / 每年 */
   static yearlyLabel(view: EventView, categoryId: string): string {
     if (view.event.repeat !== 'yearly') {
@@ -166,7 +177,7 @@ export struct HeroCard {
         }
         .alignItems(VerticalAlign.Bottom)
 
-        Text(this.view.dateText)
+        Text(`${EventText.directionLabel(this.view) !== '' ? EventText.directionLabel(this.view) + ' · ' : ''}${this.view.dateText}`)
           .fontSize(13)
           .fontColor(EventText.inkOf(this.view))
           .maxLines(1)
@@ -179,25 +190,6 @@ export struct HeroCard {
       .alignItems(HorizontalAlign.Start)
       .justifyContent(FlexAlign.SpaceBetween)
 
-      if (this.pinnedCount > 1) {
-        Row() {
-          Blank()
-          Row({ space: 4 }) {
-            SymbolGlyph($r('sys.symbol.pin_fill'))
-              .fontSize(12)
-              .fontColor([EventText.inkOf(this.view)])
-            Text(`${this.pinnedCount}`)
-              .fontSize(12)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(EventText.inkOf(this.view))
-          }
-          .padding({ left: 8, right: 12, top: 4, bottom: 4 })
-          .borderRadius(99)
-          .backgroundColor('#33FFFFFF')
-        }
-        .width('100%')
-        .padding({ top: 16, right: 16 })
-      }
     }
     .width('100%')
     .height(208)

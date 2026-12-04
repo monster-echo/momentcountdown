@@ -33,6 +33,21 @@ function sendEvent(component: Object, op: string, interactive: boolean): void {
   });
 }
 
+/** 位数越多字号越小：桌面卡片宽度有限，5–6 位数不能按 3 位数的字号画。 */
+function digitsFont(text: string, base: number): number {
+  const n: number = text.length;
+  if (n >= 6) {
+    return Math.round(base * 0.52);
+  }
+  if (n >= 5) {
+    return Math.round(base * 0.68);
+  }
+  if (n >= 4) {
+    return Math.round(base * 0.84);
+  }
+  return base;
+}
+
 /** 1×2：极简一行——分类 emoji、标题、彩色数字。 */
 @Component
 export struct CardFace1x2 {
@@ -61,12 +76,11 @@ export struct CardFace1x2 {
         .layoutWeight(1)
       if (this.hasData) {
         Text(this.numberText)
-          .fontSize(24)
+          .fontSize(digitsFont(this.numberText, 24))
           .fontWeight(900)
           .fontColor(this.accentHex)
+          .fontFeature('"tnum" on')
           .maxLines(1)
-          .minFontSize(16)
-          .maxFontSize(24)
         if (this.unitText !== '') {
           Text(this.unitText)
             .fontSize(12)
@@ -161,12 +175,11 @@ export struct CardFace2x2 {
           .width('100%')
         Row({ space: 4 }) {
           Text(this.numberText)
-            .fontSize(44)
+            .fontSize(digitsFont(this.numberText, 44))
             .fontWeight(900)
             .fontColor(this.skinInk)
+            .fontFeature('"tnum" on')
             .maxLines(1)
-            .minFontSize(26)
-            .maxFontSize(44)
           if (this.unitText !== '') {
             Text(this.unitText)
               .fontSize(14)
@@ -247,13 +260,11 @@ export struct CardFace4x2 {
           .padding({ right: this.interactive ? 32 : 0 })
         Row({ space: 4 }) {
           Text(numberText)
-            .fontSize(40)
+            .fontSize(digitsFont(numberText, 40))
             .fontWeight(900)
             .fontColor(this.skinInk)
             .fontFeature('"tnum" on')
             .maxLines(1)
-            .minFontSize(24)
-            .maxFontSize(40)
           if (unitText !== '') {
             Text(unitText)
               .fontSize(13)

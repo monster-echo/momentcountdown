@@ -111,8 +111,9 @@ export struct WidgetGuideSheet {
           skinColorA: this.payloadFor(3).skinColorA, skinColorB: this.payloadFor(3).skinColorB,
           skinInk: this.payloadFor(3).skinInk, interactive: false
         })
-          .width(300)
-          .height(150)
+          .width('100%')
+          .constraintSize({ maxWidth: 300 })
+          .aspectRatio(2)
       }
       .padding({ bottom: 16 })
       .opacity(this.demoIn ? 1 : 0)
@@ -120,7 +121,7 @@ export struct WidgetGuideSheet {
       .animation({ duration: 520, curve: Curve.Friction })
     }
     .width('100%')
-    .height(190)
+    .height(216)
     .borderRadius(Layout.R_CARD)
     .clip(true)
   }

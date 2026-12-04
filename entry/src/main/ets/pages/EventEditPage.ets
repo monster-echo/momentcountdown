@@ -340,21 +340,28 @@ export struct EventEditPage {
   @Builder
   templateStrip() {
     Column({ space: 8 }) {
-      Row({ space: 4 }) {
-        ForEach(templateGroups(), (group: string) => {
-          Text(group)
-            .fontSize(13)
-            .fontWeight(this.templateGroup === group ? FontWeight.Bold : FontWeight.Normal)
-            .fontColor(this.templateGroup === group ? this.store.palette.text : $r('app.color.ink_secondary'))
-            .padding({ left: 12, right: 12, top: 4, bottom: 4 })
-            .borderRadius(99)
-            .backgroundColor(this.templateGroup === group ? $r('app.color.accent_soft') : Color.Transparent)
-            .onClick(() => {
-              this.templateGroup = group;
-            })
-        }, (group: string) => `${group}_${this.templateGroup === group}`)
-        Blank()
+      Scroll() {
+        Row({ space: 4 }) {
+          ForEach(templateGroups(), (group: string) => {
+            Text(group)
+              .fontSize(13)
+              .fontWeight(this.templateGroup === group ? FontWeight.Medium : FontWeight.Regular)
+              .fontColor(this.templateGroup === group ? this.store.palette.text : $r('app.color.ink_secondary'))
+              .height(44)
+              .padding({ left: 12, right: 12 })
+              .borderRadius(99)
+              .backgroundColor(this.templateGroup === group ? $r('app.color.accent_soft') : Color.Transparent)
+              .textAlign(TextAlign.Center)
+              .onClick(() => {
+                this.templateGroup = group;
+              })
+          }, (group: string) => `${group}_${this.templateGroup === group}`)
+        }
       }
+      .scrollable(ScrollDirection.Horizontal)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
+      .align(Alignment.Start)
       .width('100%')
 
       Scroll() {
@@ -711,15 +718,12 @@ export struct EventEditPage {
   @Builder
   proStrip(message: string) {
     Row({ space: 12 }) {
-      Text('✦')
-        .fontSize(16)
-        .fontColor($r('app.color.pro_text'))
       Text(message)
         .fontSize(13)
         .lineHeight(19)
         .fontColor($r('app.color.pro_strip_text'))
         .layoutWeight(1)
-      Text('解锁 ¥12')
+      Text('解锁 Pro')
         .fontSize(13)
         .fontWeight(FontWeight.Bold)
         .fontColor($r('app.color.on_accent'))
@@ -784,7 +788,7 @@ export struct EventEditPage {
         .fontColor($r('app.color.ink_secondary'))
         .textAlign(TextAlign.Center)
       PrimaryButton({
-        label: '查看 Pro · ¥12 买断',
+        label: '查看 Pro',
         gold: true,
         onTap: () => {
           this.showProSheet = false;
@@ -871,7 +875,8 @@ export struct EventEditPage {
 
   @Builder
   pageBody() {
-    Column() {
+    Stack({ alignContent: Alignment.Bottom }) {
+      Column() {
         this.header()
 
         Scroll() {
@@ -899,7 +904,7 @@ export struct EventEditPage {
             left: Layout.gutter(this.store.currentBreakpoint),
             right: Layout.gutter(this.store.currentBreakpoint),
             top: 4,
-            bottom: 96
+            bottom: 96 + this.store.safeBottomVp
           })
         }
         .width('100%')
@@ -907,25 +912,29 @@ export struct EventEditPage {
         .align(Alignment.TopStart)
         .edgeEffect(EdgeEffect.Spring)
         .scrollBar(BarState.Off)
-
-        Column() {
-          PrimaryButton({
-            label: '保存',
-            busy: this.busy,
-            onTap: () => {
-              this.save();
-            }
-          })
-        }
-        .width('100%')
-        .padding({ left: 16, right: 16, top: 12, bottom: 24 })
-        .linearGradient({
-          angle: 180,
-          colors: [[$r('app.color.bg_primary_transparent'), 0], [$r('app.color.bg_primary'), 0.35]]
-        })
       }
       .width('100%')
       .height('100%')
-      .backgroundColor($r('app.color.bg_primary'))
+
+      // 保存条盖在表单上：下面内容从渐变里滑出去，不会在滚动区边缘被硬切一刀
+      Column() {
+        PrimaryButton({
+          label: '保存',
+          busy: this.busy,
+          onTap: () => {
+            this.save();
+          }
+        })
+      }
+      .width('100%')
+      .padding({ left: 16, right: 16, top: 24, bottom: 12 + this.store.safeBottomVp })
+      .linearGradient({
+        angle: 180,
+        colors: [[$r('app.color.bg_primary_transparent'), 0], [$r('app.color.bg_primary'), 0.55]]
+      })
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.bg_primary'))
   }
 }

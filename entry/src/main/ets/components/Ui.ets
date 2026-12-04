@@ -72,7 +72,7 @@ export struct Segmented {
             .textAlign(TextAlign.Center)
         }
         .layoutWeight(1)
-        .height(36)
+        .height(44)
         .borderRadius(12)
         .backgroundColor(this.selected === index ? $r('app.color.seg_thumb') : Color.Transparent)
         .accessibilityText(option)
@@ -105,9 +105,9 @@ export struct Chip {
         .fontColor(this.selected ? $r('app.color.bg_card') : $r('app.color.ink_primary'))
         .maxLines(1)
     }
-    .height(36)
+    .height(44)
     .padding({ left: 16, right: 16 })
-    .borderRadius(20)
+    .borderRadius(22)
     .clip(true)
     .backgroundColor(this.selected ? $r('app.color.ink_primary') : $r('app.color.bg_track'))
     .accessibilityText(this.label)
@@ -168,8 +168,8 @@ export struct GhostButton {
     .width('100%')
     .height(48)
     .borderRadius(Layout.R_CONTROL)
-    .backgroundColor(Color.Transparent)
-    .border({ width: 1, color: this.danger ? $r('app.color.danger') : $r('app.color.line') })
+    .backgroundColor($r('app.color.bg_card'))
+    .shadow({ radius: 6, color: '#0A000000', offsetX: 0, offsetY: 2 })
     .accessibilityText(this.label)
     .onClick(() => {
       this.onTap();
@@ -523,17 +523,18 @@ export struct BottomSheet {
 
         Column({ space: 12 }) {
           Column()
-            .width(40)
-            .height(5)
-            .borderRadius(3)
-            .backgroundColor($r('app.color.grab'))
+            .width(36)
+            .height(4)
+            .borderRadius(2)
+            .backgroundColor($r('app.color.ink_secondary'))
+            .opacity(0.4)
           if (this.title !== '') {
             Text(this.title)
-              .fontSize(17)
+              .fontSize(20)
               .fontWeight(FontWeight.Bold)
               .fontColor($r('app.color.ink_primary'))
               .width('100%')
-              .textAlign(TextAlign.Center)
+              .textAlign(TextAlign.Start)
           }
           this.content()
         }

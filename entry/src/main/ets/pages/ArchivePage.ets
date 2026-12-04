@@ -66,8 +66,10 @@ export struct ArchivePage {
 
         if (this.store.archivedViews.length === 0) {
           Column({ space: 12 }) {
-            Text('🗄️')
-              .fontSize(64)
+            SymbolGlyph($r('sys.symbol.archivebox'))
+              .fontSize(40)
+              .fontColor([$r('app.color.ink_secondary')])
+              .margin({ bottom: Layout.S8 })
             Text('没有归档的日子')
               .fontSize(18)
               .fontWeight(FontWeight.Bold)
@@ -96,21 +98,14 @@ export struct ArchivePage {
                   .bindContextMenu(this.eventMenu(view), menuResponseType(), menuStyle())
               }
             }, (view: EventView) => `${view.event.id}_${view.days}`)
-            ListItem() {
-              Text('长按卡片可取消归档或删除')
-                .fontSize(12)
-                .fontColor($r('app.color.ink_secondary'))
-                .width('100%')
-                .textAlign(TextAlign.Center)
-                .padding({ top: 12, bottom: 24 })
-            }
           }
           .width('100%')
           .layoutWeight(1)
           .padding({
             left: Layout.gutter(this.store.currentBreakpoint),
             right: Layout.gutter(this.store.currentBreakpoint),
-            top: 4
+            top: 4,
+            bottom: Layout.S24 + this.store.safeBottomVp
           })
           .edgeEffect(EdgeEffect.Spring)
           .scrollBar(BarState.Off)

@@ -1,9 +1,6 @@
-Moment Countdown 1.0.0 — first release.
+Moment Countdown 1.0.2
 
-· Countdown and count-up days; tap the number to switch day / week / month / year
-· Offline lunar calendar 1900–2100, leap months handled
-· No / weekly / monthly / yearly repeat, reminders 1, 3, 7 or 30 days ahead
-· Widgets 1×2, 2×2, 2×4, refreshed daily at 00:05
-· 24 basic + 16 illustrated covers, three poster layouts
-· JSON backup export and restore
-· No account, no ads, no subscription; Pro is a one-time ¥12 purchase
+· Launcher icon now matches the store listing
+· Removed the duplicate first-launch privacy dialog
+· Fixed Pro purchase and restore
+· More reliable delete confirmation

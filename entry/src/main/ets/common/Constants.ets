@@ -10,6 +10,8 @@ export class AppConstants {
   /** 卡片进程首帧用的「最近日子」快照放在 Preferences，读得到就立刻画，读不到再查库 */
   static readonly PREFS_NAME: string = 'moment_prefs';
   static readonly CARD_DEFAULTS_KEY: string = 'card.defaults';
+  /** 首页排序模式，跟卡片快照放同一个 Preferences */
+  static readonly SORT_MODE_KEY: string = 'home.sortMode';
 
   /** 华为 IAP 非消耗型商品。上架前与 AGC「商品运营」里的 ID 核对一致。 */
   static readonly IAP_PRO_PRODUCT: string = 'moment_pro_lifetime';

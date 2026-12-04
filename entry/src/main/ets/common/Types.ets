@@ -10,6 +10,9 @@ export type EventState = 'future' | 'today' | 'past' | 'up' | 'upPending';
 
 export type CountFromMode = 'day1' | 'day0';
 
+/** 首页排序：日期由近到远 / 创建时间 / 拖拽后的自定义顺序。 */
+export type SortMode = 'smart' | 'created' | 'custom';
+
 /** 2 月 29 日生日在平年怎么过。 */
 export type LeapDayRule = 'feb28' | 'mar1';
 

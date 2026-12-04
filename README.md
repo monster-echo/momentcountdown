@@ -142,6 +142,7 @@ export interface CountdownEvent {
 ./scripts/build.sh release  # release HAP（签名由 AGC 证书负责）
 ./scripts/build.sh clean    # 清理后重建
 ./scripts/test.sh           # 17 条日期 / 农历 / 排序单元测试
+EMU=<target> DENSITY=3 python3 scripts/ui_audit.py  # 越界 / 裁切 / 小触控 / 重叠检查
 ./scripts/export-store-assets.sh  # 商店截图导出到 store-screenshots/export/
 
 export PATH="/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains:$PATH"
@@ -150,7 +151,7 @@ EMU=<target> python3 scripts/emu.py shot home   # 截图 / dump / tap / swipe / 
 ```
 
 **已完成**：构建通过、单元测试 17/17、模拟器飞行模式下冷启动与新建落库、三尺寸卡片真实渲染、详情页状态栏跟随封面。
-**待人工**：AGC 证书与签名、商品创建、隐私政策托管、APP 备案、真机复测——逐项见 [docs/SUBMIT.md](docs/SUBMIT.md)。
+**待人工**：AGC 证书与签名、商品创建、AGC 填写法务链接、APP 备案、真机复测——逐项见 [docs/SUBMIT.md](docs/SUBMIT.md)。
 商店文案、权限口径与截图清单见 [docs/STORE.md](docs/STORE.md)。
 
 ### 视觉约定（改 UI 前先读）

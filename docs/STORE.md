@@ -13,7 +13,8 @@
 | 适用设备 | 手机、平板、2in1 |
 | 年龄分级 | 3+（无社交、无用户内容、无广告） |
 | 是否含内购 | 是：Pro 一次性买断 ¥12（商品 ID `moment_pro_lifetime`） |
-| 隐私政策 | `entry/src/main/resources/rawfile/legal/privacy.md`，需托管为 HTTPS 页面后填链接 |
+| 隐私政策 | <https://auth.zhongbei.tech/legal/momentcountdown/privacy>（2026-12-01 自托管，正文 `rawfile/legal/privacy.md`） |
+| 用户协议 | <https://auth.zhongbei.tech/legal/momentcountdown/terms> |
 
 ## 简介（商店短描述，约 80 字）
 

@@ -5,10 +5,9 @@ import { Layout } from '../common/Layout';
 import { EventRow, HeroCard, defaultView, menuResponseType, menuStyle } from '../components/EventCards';
 import { CoverSurface } from '../components/CoverSurface';
 import { COVER_INK_DARK, coverInk } from '../components/CoverPainter';
+import { todayLocal } from '../model/DateCalc';
 import { BottomSheet, Chip, GhostButton, IconCircleButton, PrimaryButton, confirmDialog, toast } from '../components/Ui';
-import { EventTemplate, EVENT_TEMPLATES, ONBOARDING_TEMPLATE_IDS } from '../model/Templates';
-
-type SortMode = 'smart' | 'created';
+import { EventTemplate, EVENT_TEMPLATES, ONBOARDING_TEMPLATE_IDS, resolveTemplate } from '../model/Templates';
 
 /**
  * 首页（倒数 Tab）：顶栏 + 分类条 + 置顶大卡 + 列表 + 悬浮新建按钮。
@@ -21,13 +20,18 @@ export struct HomeView {
   @Local query: string = '';
   @Local searching: boolean = false;
   @Local fabVisible: boolean = true;
-  @Local sortMode: SortMode = 'smart';
   @Local heroIndex: number = 0;
   @Local highlightId: string = '';
   @Local showNewCategory: boolean = false;
   @Local newCategoryName: string = '';
   private scroller: Scroller = new Scroller();
   @Local appeared: boolean = false;
+  /** 拖拽中的行：dragId 用于淡化，dragFrom / dragTo 是未置顶列表里的下标 */
+  @Local dragId: string = '';
+  @Local dragFrom: number = -1;
+  @Local dragTo: number = -1;
+  /** 排序模式：行内长按不再弹菜单，直接拖拽重排 */
+  @Local arrange: boolean = false;
 
   aboutToAppear(): void {
     setTimeout(() => {
@@ -83,7 +87,7 @@ export struct HomeView {
       }
       out.push(view);
     }
-    if (this.sortMode === 'created') {
+    if (this.store.sortMode === 'created') {
       out.sort((a: EventView, b: EventView) => {
         const pa: number = a.event.pinned ? 0 : 1;
         const pb: number = b.event.pinned ? 0 : 1;
@@ -132,6 +136,93 @@ export struct HomeView {
     return !this.searching && this.pinnedOf(list).some((view: EventView) => view.event.id === id) ? 0 : -1;
   }
 
+  /** List 里排在日子行之前、不参与拖拽的项数（置顶大卡占了第一项）。 */
+  private dragOffset(): number {
+    return !this.searching && this.pinnedOf(this.filtered()).length > 0 ? 1 : 0;
+  }
+
+  private dragRowOf(itemIndex: number): number {
+    if (this.searching) {
+      return -1;
+    }
+    const row: number = itemIndex - this.dragOffset();
+    return row >= 0 && row < this.rowsOf(this.filtered()).length ? row : -1;
+  }
+
+  private dropRowOf(insertIndex: number): number {
+    const count: number = this.rowsOf(this.filtered()).length;
+    return Math.max(0, Math.min(count - 1, insertIndex - this.dragOffset()));
+  }
+
+  private resetDrag(): void {
+    this.dragId = '';
+    this.dragFrom = -1;
+    this.dragTo = -1;
+  }
+
+  /** 拖到某一行时的落点提示：主题色描边光。 */
+  private dragGlow(): ShadowOptions {
+    return {
+      radius: 10,
+      color: `#40${this.store.palette.accent.substring(1)}`,
+      offsetX: 0,
+      offsetY: 0
+    };
+  }
+
+  /** 整份未置顶顺序：分类 / 搜索筛掉的日子不参与，但仍留在原来的位置。 */
+  private fullOrder(): string[] {
+    const views: EventView[] = [];
+    for (const view of this.store.activeViews) {
+      if (!view.event.pinned) {
+        views.push(view);
+      }
+    }
+    if (this.store.sortMode === 'created') {
+      views.sort((a: EventView, b: EventView) => b.event.createdAt - a.event.createdAt);
+    }
+    const out: string[] = [];
+    for (const view of views) {
+      out.push(view.event.id);
+    }
+    return out;
+  }
+
+  private mergedOrder(visibleIds: string[]): string[] {
+    const full: string[] = this.fullOrder();
+    if (visibleIds.length === full.length) {
+      return visibleIds;
+    }
+    const slots: number[] = [];
+    for (let i: number = 0; i < full.length; i++) {
+      if (visibleIds.indexOf(full[i]) >= 0) {
+        slots.push(i);
+      }
+    }
+    if (slots.length !== visibleIds.length) {
+      return full;
+    }
+    const out: string[] = full.slice();
+    for (let i: number = 0; i < slots.length; i++) {
+      out[slots[i]] = visibleIds[i];
+    }
+    return out;
+  }
+
+  private moveRow(from: number, to: number): void {
+    const rows: EventView[] = this.rowsOf(this.filtered());
+    if (from < 0 || from >= rows.length) {
+      return;
+    }
+    const ids: string[] = [];
+    for (const view of rows) {
+      ids.push(view.event.id);
+    }
+    const moved: string = ids.splice(from, 1)[0];
+    ids.splice(Math.min(to, ids.length), 0, moved);
+    this.store.reorder(this.mergedOrder(ids)).catch(() => {});
+  }
+
   private openDetail(view: EventView, action: string = ''): void {
     const params: EventRouteParams = { eventId: view.event.id, action: action };
     this.store.homeStack.pushPath({ name: 'detail', param: params });
@@ -150,11 +241,14 @@ export struct HomeView {
   }
 
   private confirmDelete(view: EventView): void {
-    confirmDialog(this.getUIContext(), '删除这个日子', `「${view.event.title}」及其提醒会一起删除，且无法恢复。`, '删除', true,
-      () => {
-        this.store.deleteEvent(view.event.id).catch(() => {});
-        toast(this.getUIContext(), '已删除');
-      });
+    // 菜单子窗口还在收起动画里时立刻弹 Dialog 会被吞掉，等菜单退场再弹。
+    setTimeout((): void => {
+      confirmDialog(this.getUIContext(), '删除这个日子', `「${view.event.title}」及其提醒会一起删除，且无法恢复。`, '删除', true,
+        () => {
+          this.store.deleteEvent(view.event.id).catch(() => {});
+          toast(this.getUIContext(), '已删除');
+        });
+    }, 120);
   }
 
   // ------------------------------------------------------------------ 各区块
@@ -204,14 +298,17 @@ export struct HomeView {
             }, 60);
           }
         })
-        IconCircleButton({
-          symbol: $r('sys.symbol.ellipsis_circle'),
-          iconSize: 20,
-          a11y: '更多操作',
-          onTap: () => {
-          }
-        })
-          .bindMenu(this.moreMenu())
+        // 不套 Button：Button 会吃掉点击，bindMenu 永远不弹；这里用纯图标承载菜单
+        Stack() {
+          SymbolGlyph($r('sys.symbol.ellipsis_circle'))
+            .fontSize(20)
+            .fontColor([$r('app.color.ink_primary')])
+        }
+        .width(44)
+        .height(44)
+        .borderRadius(22)
+        .accessibilityText('更多操作')
+        .bindMenu(this.moreMenu())
       }
     }
     .width('100%')
@@ -223,14 +320,26 @@ export struct HomeView {
   @Builder
   moreMenu() {
     Menu() {
+      MenuItem({ content: '新建分类' })
+        .onClick(() => {
+          this.showNewCategory = true;
+        })
       MenuItemGroup({ header: '排序' }) {
-        MenuItem({ content: this.sortMode === 'smart' ? '✓ 日期由近到远' : '日期由近到远' })
+        MenuItem({ content: this.store.sortMode === 'smart' ? '✓ 日期由近到远' : '日期由近到远' })
           .onClick(() => {
-            this.sortMode = 'smart';
+            this.store.setSortMode('smart').catch(() => {});
           })
-        MenuItem({ content: this.sortMode === 'created' ? '✓ 创建时间' : '创建时间' })
+        MenuItem({ content: this.store.sortMode === 'created' ? '✓ 创建时间' : '创建时间' })
           .onClick(() => {
-            this.sortMode = 'created';
+            this.store.setSortMode('created').catch(() => {});
+          })
+        if (this.store.sortMode === 'custom') {
+          MenuItem({ content: '✓ 自定义顺序' })
+        }
+        MenuItem({ content: '拖动调整顺序' })
+          .enabled(this.rowsOf(this.filtered()).length > 1 && !this.searching)
+          .onClick(() => {
+            this.arrange = true;
           })
       }
     }
@@ -256,28 +365,15 @@ export struct HomeView {
             }
           })
         }, (category: Category) => `${category.id}_${this.category === category.id}`)
-        Button({ type: ButtonType.Circle, stateEffect: true }) {
-          SymbolGlyph($r('sys.symbol.plus'))
-            .fontSize(16)
-            .fontColor([$r('app.color.ink_secondary')])
-        }
-        .width(36)
-        .height(36)
-        .backgroundColor($r('app.color.bg_card'))
-        .border({ width: 1, color: $r('app.color.chip_border') })
-        .accessibilityText('新建分类')
-        .onClick(() => {
-          this.showNewCategory = true;
-        })
       }
-      .padding({ left: Layout.gutter(this.store.currentBreakpoint), right: 16 })
+      .padding({ left: Layout.gutter(this.store.currentBreakpoint), right: Layout.gutter(this.store.currentBreakpoint) })
     }
     .width('100%')
     .scrollable(ScrollDirection.Horizontal)
     .scrollBar(BarState.Off)
     .edgeEffect(EdgeEffect.Spring)
     .align(Alignment.Start)
-    .padding({ top: 4, bottom: 12 })
+    .padding({ top: 4, bottom: Layout.S12 })
   }
 
   @Builder
@@ -416,12 +512,19 @@ export struct HomeView {
   templateTile(template: EventTemplate, index: number) {
     Stack({ alignContent: Alignment.BottomStart }) {
       CoverSurface({ coverId: template.coverId, legible: true })
-      Text(template.title)
-        .fontSize(16)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(this.templateInk(template.coverId))
-        .maxLines(1)
-        .padding(Layout.S16)
+      Column({ space: 2 }) {
+        Text(template.title)
+          .fontSize(16)
+          .fontWeight(FontWeight.Bold)
+          .fontColor(this.templateInk(template.coverId))
+          .maxLines(1)
+        Text(resolveTemplate(template, todayLocal()).blurb)
+          .fontSize(12)
+          .fontColor(this.templateInk(template.coverId))
+          .maxLines(1)
+      }
+      .alignItems(HorizontalAlign.Start)
+      .padding(Layout.S16)
     }
     .height(112)
     .borderRadius(Layout.R_CARD)
@@ -560,6 +663,27 @@ export struct HomeView {
               }
             }
           } else {
+            if (this.arrange) {
+              ListItem() {
+                Row({ space: 8 }) {
+                  Text('拖动调整顺序')
+                    .fontSize(13)
+                    .fontColor($r('app.color.ink_secondary'))
+                  Blank()
+                  Button('完成')
+                    .height(30)
+                    .fontSize(13)
+                    .backgroundColor($r('app.color.accent_soft'))
+                    .fontColor($r('app.color.accent_text'))
+                    .borderRadius(15)
+                    .onClick(() => {
+                      this.arrange = false;
+                    })
+                }
+                .width('100%')
+                .padding({ left: 4, right: 4, top: 4, bottom: 4 })
+              }
+            }
             if (!this.searching && this.pinnedOf(this.filtered()).length > 0) {
               ListItem() {
                 this.heroSection(this.pinnedOf(this.filtered()))
@@ -575,18 +699,33 @@ export struct HomeView {
                   .width('100%')
               }
             }
-            ForEach(this.rowsOf(this.filtered()), (view: EventView) => {
+            ForEach(this.rowsOf(this.filtered()), (view: EventView, index: number) => {
               ListItem() {
-                EventRow({
-                  view: view,
-                  categoryId: view.event.categoryId,
-                  highlight: this.highlightId === view.event.id,
-                  onOpen: () => {
-                    this.openDetail(view);
-                  }
-                })
-                  .bindContextMenu(this.eventMenu(view), menuResponseType(), menuStyle())
+                if (this.arrange) {
+                  EventRow({
+                    view: view,
+                    categoryId: view.event.categoryId,
+                    highlight: this.highlightId === view.event.id,
+                    onOpen: () => {
+                    }
+                  })
+                } else {
+                  EventRow({
+                    view: view,
+                    categoryId: view.event.categoryId,
+                    highlight: this.highlightId === view.event.id,
+                    onOpen: () => {
+                      this.openDetail(view);
+                    }
+                  })
+                    .bindContextMenu(this.eventMenu(view), menuResponseType(), menuStyle())
+                }
               }
+              .borderRadius(Layout.R_CARD)
+              .opacity(this.dragId !== '' && this.dragId === view.event.id ? 0.5 : 1)
+              .shadow(this.dragFrom >= 0 && this.dragTo === index && this.dragFrom !== index
+                ? this.dragGlow()
+                : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 })
               .swipeAction(this.swipeActionOf(view))
             }, (view: EventView) => `${view.event.id}_${view.days}_${view.event.pinned}_${view.event.updatedAt}_${this.highlightId === view.event.id}`)
           }
@@ -606,6 +745,36 @@ export struct HomeView {
           const next: boolean = y > 1 && offset > 40 ? false : (y < -1 || offset < 40 ? true : this.fabVisible);
           if (next !== this.fabVisible) {
             this.fabVisible = next;
+          }
+        })
+        .onItemDragStart((_event: ItemDragInfo, itemIndex: number) => {
+          const row: number = this.dragRowOf(itemIndex);
+          this.dragFrom = row;
+          this.dragTo = row;
+          this.dragId = row >= 0 ? this.rowsOf(this.filtered())[row].event.id : '';
+        })
+        .onItemDragEnter((_event: ItemDragInfo) => {
+          if (this.dragFrom >= 0) {
+            this.dragTo = this.dragFrom;
+          }
+        })
+        .onItemDragMove((_event: ItemDragInfo, _itemIndex: number, insertIndex: number) => {
+          if (this.dragFrom >= 0) {
+            this.dragTo = this.dropRowOf(insertIndex);
+          }
+        })
+        .onItemDragLeave((_event: ItemDragInfo, _itemIndex: number) => {
+          this.dragTo = -1;
+        })
+        .onItemDrop((_event: ItemDragInfo, _itemIndex: number, insertIndex: number, isSuccess: boolean) => {
+          const from: number = this.dragFrom;
+          // isSuccess 在列表内拖拽取的是 onItemMove 的返回值，这里没注册 onItemMove，
+          // 所以用「落在日子里 + 拖拽过程中收到过落点」兜底。
+          const valid: boolean = from >= 0 && insertIndex >= this.dragOffset() && (isSuccess || this.dragTo >= 0);
+          const to: number = this.dropRowOf(insertIndex);
+          this.resetDrag();
+          if (valid) {
+            this.moveRow(from, to);
           }
         })
       }

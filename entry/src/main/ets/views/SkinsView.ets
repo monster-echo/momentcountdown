@@ -1,10 +1,7 @@
-import { BreakpointType, CountdownEvent } from '../common/Types';
-import { LengthMetrics } from '@kit.ArkUI';
+import { BreakpointType, CardBinding, CountdownEvent, EventView } from '../common/Types';
 import { Layout } from '../common/Layout';
 import { AppStore } from '../data/AppStore';
-import { emptyEvent } from '../data/EventDatabase';
 import { AppConstants } from '../common/Constants';
-import { CardBinding } from '../common/Types';
 import { CoverSurface } from '../components/CoverSurface';
 import {
   baseCovers, CARD_SKINS, CardSkin, coverById, CoverSpec, illustrationCovers, seriesCovers
@@ -34,6 +31,8 @@ export struct SkinsView {
   @Local showDetail: boolean = false;
   @Local selectedCoverId: string = '';
   @Local selectedSkinId: string = '';
+  /** 皮肤馆内容区实测宽度：百分比宽在 Flex 里会被内容撑大，这里用实测值算列数 */
+  @Local gridWidth: number = 0;
 
   private coverGroups(): CoverGroup[] {
     const freeIllus: CoverSpec[] = illustrationCovers().filter((cover: CoverSpec) => !cover.pro);
@@ -60,28 +59,34 @@ export struct SkinsView {
     return groups;
   }
 
-  /** 预览用的日子：用户还没有日子时用一条示例。 */
-  private sampleEvents(): CountdownEvent[] {
-    if (this.store.events.length > 0) {
-      return this.store.events;
+  /** 预览用的真实日子：置顶优先，其次生效日期最近的一条。 */
+  private previewView(): EventView | null {
+    const views: EventView[] = this.store.activeViews;
+    return views.length > 0 ? views[0] : null;
+  }
+
+  private previewEvents(): CountdownEvent[] {
+    const out: CountdownEvent[] = [];
+    for (const view of this.store.activeViews) {
+      out.push(view.event);
     }
-    const sample: CountdownEvent = emptyEvent();
-    sample.title = '考研';
-    sample.targetDate = '2026-12-20';
-    sample.categoryId = 'exam';
-    sample.coverId = 'b_exam_night';
-    const list: CountdownEvent[] = [sample];
-    return list;
+    return out;
+  }
+
+  /** 预览数据变了要换掉瓦片的 key，否则 ForEach 不会重画天数。 */
+  private previewKey(): string {
+    const view: EventView | null = this.previewView();
+    return view ? `${view.event.id}_${view.numberText}` : 'empty';
   }
 
   private payloadFor(skinId: string, dimension: number): CardPayload {
-    const events: CountdownEvent[] = this.sampleEvents();
+    const events: CountdownEvent[] = this.previewEvents();
     const binding: CardBinding = {
       formId: '',
       formName: dimension === 1 ? AppConstants.FORM_NAME_1X2
         : (dimension === 3 ? AppConstants.FORM_NAME_2X4 : AppConstants.FORM_NAME_2X2),
       dimension: dimension,
-      primaryEventId: events[0].id,
+      primaryEventId: events.length > 0 ? events[0].id : '',
       secondaryEventId: events.length > 1 ? events[1].id : '',
       skinId: skinId,
       updatedAt: Date.now()
@@ -144,24 +149,38 @@ export struct SkinsView {
   // ------------------------------------------------------------------ 瓦片与预览
 
   @Builder
-  sampleLine(ink: ResourceColor, compact: boolean) {
+  sampleLine(view: EventView | null, ink: ResourceColor, compact: boolean) {
     Column({ space: 4 }) {
-      Text('距 考研')
-        .fontSize(compact ? 12 : 13)
-        .fontWeight(FontWeight.Bold)
-        .fontColor(ink)
-      Row({ space: 4 }) {
-        Text('22')
-          .fontSize(compact ? 30 : 36)
-          .fontWeight(900)
+      if (view) {
+        Text(view.event.title)
+          .fontSize(compact ? 12 : 13)
+          .fontWeight(FontWeight.Bold)
           .fontColor(ink)
-        Text('天')
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        Row({ space: 4 }) {
+          Text(view.numberText)
+            .fontSize(compact ? 30 : 36)
+            .fontWeight(900)
+            .fontColor(ink)
+          Text(view.unitText)
+            .fontSize(compact ? 12 : 14)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(ink)
+            .margin({ bottom: compact ? 5 : 6 })
+        }
+        .alignItems(VerticalAlign.Bottom)
+      } else {
+        Text('还没有日子')
           .fontSize(compact ? 12 : 14)
           .fontWeight(FontWeight.Bold)
           .fontColor(ink)
-          .margin({ bottom: compact ? 5 : 6 })
+          .maxLines(1)
+        Text('新建日子')
+          .fontSize(compact ? 11 : 12)
+          .fontColor(ink)
+          .maxLines(1)
       }
-      .alignItems(VerticalAlign.Bottom)
     }
     .alignItems(HorizontalAlign.Start)
   }
@@ -172,7 +191,8 @@ export struct SkinsView {
       Stack({ alignContent: Alignment.TopStart }) {
         CoverSurface({ coverId: cover.id, legible: true })
         Column() {
-          this.sampleLine($r(cover.fg === 'dark' ? 'app.color.cover_ink_dark' : 'app.color.cover_ink_light'), true)
+          this.sampleLine(this.previewView(),
+            $r(cover.fg === 'dark' ? 'app.color.cover_ink_dark' : 'app.color.cover_ink_light'), true)
         }
         .width('100%')
         .height('100%')
@@ -181,8 +201,9 @@ export struct SkinsView {
         .hitTestBehavior(HitTestMode.Transparent)
       }
       .width('100%')
-      .height(110)
+      .aspectRatio(1.6)
       .borderRadius(12)
+      .border({ width: 1, color: '#14000000' })
       .clip(true)
 
       Row({ space: 4 }) {
@@ -202,6 +223,8 @@ export struct SkinsView {
         }
       }
       .width('100%')
+      .height(20)
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .padding(12)
@@ -227,7 +250,7 @@ export struct SkinsView {
             .linearGradient({ angle: 135, colors: [[skin.colors[0], 0], [skin.colors[1], 1]] })
         }
         Column() {
-          this.sampleLine(skin.fg === 'dark' ? '#3A2A1E' : '#FFFFFF', true)
+          this.sampleLine(this.previewView(), skin.fg === 'dark' ? '#3A2A1E' : '#FFFFFF', true)
         }
         .width('100%')
         .height('100%')
@@ -236,8 +259,9 @@ export struct SkinsView {
         .hitTestBehavior(HitTestMode.Transparent)
       }
       .width('100%')
-      .height(110)
+      .aspectRatio(1.6)
       .borderRadius(12)
+      .border({ width: 1, color: '#14000000' })
       .clip(true)
 
       Row({ space: 4 }) {
@@ -256,6 +280,8 @@ export struct SkinsView {
         }
       }
       .width('100%')
+      .height(20)
+      .alignItems(VerticalAlign.Center)
     }
     .width('100%')
     .padding(12)
@@ -325,10 +351,47 @@ export struct SkinsView {
    * 网格单元宽度。列间距 12vp，要用 calc 从 100% 里扣掉：
    * 纯百分比（48.5% × 2）再加上间距会超过 100%，窄屏上每行就只剩一个。
    */
-  private tileWidth(): string {
+  /**
+   * 每行几张：按实测内容宽度和「单卡最小宽度」算。
+   * 窄窗口时卡片皮肤会退成一列通栏，不会出现「半栏 + 右边空白」。
+   */
+  private columns(minTile: number): number {
     const bp: BreakpointType = this.store.currentBreakpoint;
-    return bp === 'sm' ? 'calc((100% - 12vp) / 2)'
-      : (bp === 'md' ? 'calc((100% - 24vp) / 3)' : 'calc((100% - 36vp) / 4)');
+    const fallback: number = bp === 'sm' ? 2 : (bp === 'md' ? 3 : 4);
+    const width: number = this.gridWidth;
+    if (width <= 0) {
+      return fallback;
+    }
+    const fit: number = Math.floor((width + 12) / (minTile + 12));
+    return Math.max(1, Math.min(fallback, fit));
+  }
+
+  private coverRows(covers: CoverSpec[]): CoverSpec[][] {
+    const rows: CoverSpec[][] = [];
+    const size: number = this.columns(110);
+    for (let i: number = 0; i < covers.length; i += size) {
+      rows.push(covers.slice(i, i + size));
+    }
+    return rows;
+  }
+
+  private skinRows(skins: CardSkin[]): CardSkin[][] {
+    const rows: CardSkin[][] = [];
+    const size: number = this.columns(150);
+    for (let i: number = 0; i < skins.length; i += size) {
+      rows.push(skins.slice(i, i + size));
+    }
+    return rows;
+  }
+
+  /** 最后一行不满时用占位撑满，卡片宽度才和上面一致。 */
+  private fillerIndexes(filled: number): number[] {
+    const out: number[] = [];
+    const size: number = this.tab === 0 ? this.columns(110) : this.columns(150);
+    for (let i: number = filled; i < size; i++) {
+      out.push(i);
+    }
+    return out;
   }
 
   @Builder
@@ -337,6 +400,7 @@ export struct SkinsView {
       CoverSurface({ coverId: this.selectedCoverId, legible: true })
       Column() {
         this.sampleLine(
+          this.previewView(),
           $r(coverById(this.selectedCoverId).fg === 'dark' ? 'app.color.cover_ink_dark' : 'app.color.cover_ink_light'),
           false)
       }
@@ -458,6 +522,12 @@ export struct SkinsView {
             }
             .width('100%')
             .padding({ left: Layout.gutter(this.store.currentBreakpoint), right: Layout.gutter(this.store.currentBreakpoint) })
+            .onAreaChange((_old: Area, next: Area) => {
+              const width: number = Number(next.width) - 2 * Layout.gutter(this.store.currentBreakpoint);
+              if (Math.abs(width - this.gridWidth) > 1) {
+                this.gridWidth = width;
+              }
+            })
           }
           .width('100%')
           .layoutWeight(1)
@@ -508,15 +578,21 @@ export struct SkinsView {
         .fontColor($r('app.color.ink_secondary'))
         .width('100%')
         .padding({ left: 4, top: 12 })
-      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(12), cross: LengthMetrics.vp(12) } }) {
-        ForEach(group.covers, (cover: CoverSpec) => {
-          Column() {
-            this.coverTile(cover)
-          }
-          .width(this.tileWidth())
-        }, (cover: CoverSpec) => `${cover.id}_${this.store.isPro}_${this.store.settings.defaultCoverId}`)
-      }
-      .width('100%')
+      ForEach(this.coverRows(group.covers), (row: CoverSpec[]) => {
+        Row({ space: 12 }) {
+          ForEach(row, (cover: CoverSpec) => {
+            Column() {
+              this.coverTile(cover)
+            }
+            .layoutWeight(1)
+          }, (cover: CoverSpec) => `${cover.id}_${this.store.isPro}_${this.store.settings.defaultCoverId}_${this.previewKey()}`)
+          ForEach(this.fillerIndexes(row.length), (index: number) => {
+            Column().layoutWeight(1)
+          }, (index: number) => `filler_${index}_${row.length}`)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+      }, (row: CoverSpec[]) => row.map((cover: CoverSpec) => cover.id).join('_'))
     }
     .width('100%')
   }
@@ -530,15 +606,21 @@ export struct SkinsView {
         .fontColor($r('app.color.ink_secondary'))
         .width('100%')
         .padding({ left: 4, top: 12 })
-      Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(12), cross: LengthMetrics.vp(12) } }) {
-        ForEach(group.skins, (skin: CardSkin) => {
-          Column() {
-            this.skinTile(skin)
-          }
-          .width(this.tileWidth())
-        }, (skin: CardSkin) => `${skin.id}_${this.store.isPro}_${this.skinStatus(skin)}`)
-      }
-      .width('100%')
+      ForEach(this.skinRows(group.skins), (row: CardSkin[]) => {
+        Row({ space: 12 }) {
+          ForEach(row, (skin: CardSkin) => {
+            Column() {
+              this.skinTile(skin)
+            }
+            .layoutWeight(1)
+          }, (skin: CardSkin) => `${skin.id}_${this.store.isPro}_${this.skinStatus(skin)}_${this.previewKey()}`)
+          ForEach(this.fillerIndexes(row.length), (index: number) => {
+            Column().layoutWeight(1)
+          }, (index: number) => `filler_${index}_${row.length}`)
+        }
+        .width('100%')
+        .alignItems(VerticalAlign.Top)
+      }, (row: CardSkin[]) => row.map((skin: CardSkin) => skin.id).join('_'))
     }
     .width('100%')
   }

@@ -1,8 +1,6 @@
-import { common } from '@kit.AbilityKit';
 import { EditRouteParams, LegalDocParams } from '../common/Types';
 import { Layout } from '../common/Layout';
 import { AppStore } from '../data/AppStore';
-import { PrivacyDialog } from '../components/PrivacyDialog';
 import { BottomSheet, ProBadge } from '../components/Ui';
 import { EventView } from '../common/Types';
 import { defaultView } from '../components/EventCards';
@@ -340,26 +338,10 @@ struct Index {
         .height('100%')
       }
 
-      if (this.store.initialized && !this.store.privacyAccepted) {
-        PrivacyDialog({
-          onAccept: () => {
-            this.store.acceptPrivacy().catch(() => {});
-          },
-          onDecline: () => {
-            const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-            ctx.terminateSelf();
-          },
-          onOpenDoc: (docType: string) => {
-            const params: LegalDocParams = { docType: docType === 'agreement' ? 'agreement' : 'privacy' };
-            this.store.meStack.pushPath({ name: 'legal', param: params });
-          }
-        })
-      }
-
       BottomSheet({
         show: this.store.guideVisible,
         title: '放到桌面',
-        panelHeight: this.store.currentBreakpoint === 'sm' ? 420 : 400,
+        panelHeight: this.store.currentBreakpoint === 'sm' ? 440 : 420,
         bottomInset: this.isLg() ? 0 : this.store.safeBottomVp,
         floating: this.isLg(),
         onClose: () => {

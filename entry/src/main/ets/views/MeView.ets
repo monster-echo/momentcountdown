@@ -9,6 +9,7 @@ import { ThemeManager } from '../common/ThemeManager';
 import { AppStore } from '../data/AppStore';
 import { BackupFile, BackupService } from '../services/BackupService';
 import { ReviewPrompt } from '../services/ReviewPrompt';
+import { IapCatalog, IapService } from '../services/IapService';
 import { BottomSheet, GhostButton, GroupCard, GroupTitle, PrimaryButton, ProBadge, RowDivider, SettingsRow, ToggleRow, confirmDialog, toast } from '../components/Ui';
 
 /**
@@ -19,12 +20,15 @@ import { BottomSheet, GhostButton, GroupCard, GroupTitle, PrimaryButton, ProBadg
 export struct MeView {
   @Local store: AppStore = AppStore.getInstance();
   @Local version: string = '';
+  @Local section: string = '';
   @Local restorePreview: BackupFile | null = null;
   @Local showRestore: boolean = false;
   @Local showTimeSheet: boolean = false;
   @Local pickerInitial: Date = new Date(2000, 0, 1, 9, 0);
   @Local pickedHour: number = 9;
   @Local pickedMinute: number = 0;
+  /** 商店价只有从应用市场查到才显示，查不到就只写动作 */
+  @Local catalog: IapCatalog = { product: IapService.localProduct(), fromStore: false };
 
   aboutToAppear(): void {
     try {
@@ -34,6 +38,18 @@ export struct MeView {
     } catch (_e) {
       this.version = '1.0.0';
     }
+    if (!IapService.isSupported()) {
+      return;
+    }
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    IapService.queryProduct(ctx).then((catalog: IapCatalog) => {
+      this.catalog = catalog;
+    }).catch(() => {});
+  }
+
+  private proPriceLine(): string {
+    const price: string = this.catalog.fromStore ? this.catalog.product.priceText : '';
+    return price !== '' ? `${price} 一次买断` : '一次买断';
   }
 
   private stack(): NavPathStack {
@@ -277,7 +293,7 @@ export struct MeView {
           Text('全部封面 · 照片封面 · 卡片皮肤')
             .fontSize(13)
             .fontColor('#CCF7E6C4')
-          Text('¥12 一次买断')
+          Text(this.proPriceLine())
             .fontSize(13)
             .fontWeight(FontWeight.Medium)
             .fontColor($r('app.color.on_accent'))
@@ -321,127 +337,103 @@ export struct MeView {
 
   @Builder
   body() {
+    if (this.section === '') {
+      this.hub()
+    } else {
+      this.sectionView()
+    }
+  }
+
+  @Builder
+  hub() {
     Column({ space: Layout.S24 }) {
       this.proCard()
+      GroupCard() {
+        SettingsRow({ title: '外观', hint: true, onTap: (): void => { this.section = 'appearance'; } })
+        RowDivider({ inset: 16 })
+        SettingsRow({ title: '数据', hint: true, onTap: (): void => { this.section = 'data'; } })
+        RowDivider({ inset: 16 })
+        SettingsRow({ title: '关于', hint: true, onTap: (): void => { this.section = 'about'; } })
+      }
+    }
+    .width('100%')
+  }
 
-      Column({ space: 4 }) {
+  @Builder
+  sectionHeader(title: string) {
+    Row({ space: 6 }) {
+      SymbolGlyph($r('sys.symbol.chevron_left')).fontSize(20).fontColor([$r('app.color.ink_primary')])
+      Text(title).fontSize(20).fontWeight(FontWeight.Bold).fontColor($r('app.color.ink_primary'))
+    }
+    .width('100%')
+    .height(44)
+    .onClick((): void => { this.section = ''; })
+    .accessibilityText('返回我的')
+  }
+
+  @Builder
+  sectionView() {
+    Column({ space: Layout.S24 }) {
+      if (this.section === 'appearance') {
+        this.sectionHeader('外观')
         GroupTitle({ text: '偏好' })
         GroupCard() {
-          SettingsRow({ title: '默认提醒时间', value: this.store.settings.defaultRemindTime, hint: true,
-            onTap: () => this.pickRemindTime() })
+          SettingsRow({ title: '默认提醒时间', value: this.store.settings.defaultRemindTime, hint: true, onTap: () => this.pickRemindTime() })
           RowDivider({ inset: 16 })
-          ToggleRow({
-            title: '正数日从第 1 天开始',
-            accent: this.store.palette.accent,
+          ToggleRow({ title: '正数日从第 1 天开始', accent: this.store.palette.accent,
             isOn: this.store.settings.countFrom === 'day1',
             onChange: (value: boolean) => {
               const next = this.store.cloneSettings();
               next.countFrom = value ? 'day1' : 'day0';
               this.store.persistSettings(next).catch(() => {});
-            }
-          })
+            } })
           RowDivider({ inset: 16 })
-          // 2 月 29 日在平年怎么过
           Column({ space: 12 }) {
-            Text('2 月 29 日的每年重复')
-              .fontSize(15)
-              .fontColor($r('app.color.ink_primary'))
-              .width('100%')
+            Text('2 月 29 日的每年重复').fontSize(15).fontColor($r('app.color.ink_primary')).width('100%')
             Row() {
               this.leapOption('feb28', '按 2 月 28 日')
               this.leapOption('mar1', '按 3 月 1 日')
-            }
-            .width('100%')
-            .padding(4)
-            .backgroundColor($r('app.color.bg_track'))
-            .borderRadius(12)
-          }
-          .width('100%')
-          .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 })
-          .alignItems(HorizontalAlign.Start)
+            }.width('100%').padding(4).backgroundColor($r('app.color.bg_track')).borderRadius(12)
+          }.width('100%').padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 }).alignItems(HorizontalAlign.Start)
           RowDivider({ inset: 16 })
-          // 主题色
           Column({ space: 12 }) {
-            Text('主题色')
-              .fontSize(15)
-              .fontColor($r('app.color.ink_primary'))
-              .width('100%')
+            Text('主题色').fontSize(15).fontColor($r('app.color.ink_primary')).width('100%')
             Row({ space: 16 }) {
               ForEach(ACCENT_THEME_IDS, (theme: AccentTheme) => {
                 Stack() {
-                  Column()
-                    .width(32)
-                    .height(32)
-                    .borderRadius(16)
-                    .backgroundColor(accentSwatch(theme))
-                    .border({ width: 2, color: $r('app.color.bg_card') })
+                  Column().width(32).height(32).borderRadius(16).backgroundColor(accentSwatch(theme)).border({ width: 2, color: $r('app.color.bg_card') })
                   if (this.store.settings.accent === theme) {
-                    Column()
-                      .width(36)
-                      .height(36)
-                      .borderRadius(20)
-                      .border({ width: 2, color: $r('app.color.ink_primary') })
+                    Column().width(36).height(36).borderRadius(20).border({ width: 2, color: $r('app.color.ink_primary') })
                   }
-                }
-                .width(36)
-                .height(36)
-                .accessibilityText('主题色')
-                .onClick(() => {
+                }.width(36).height(36).accessibilityText('主题色').onClick(() => {
                   const next = this.store.cloneSettings();
                   next.accent = theme;
                   this.store.persistSettings(next).catch(() => {});
                 })
               }, (theme: AccentTheme) => `${theme}_${this.store.settings.accent === theme}`)
-            }
-            .width('100%')
-          }
-          .width('100%')
-          .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 })
-          .alignItems(HorizontalAlign.Start)
+            }.width('100%')
+          }.width('100%').padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 }).alignItems(HorizontalAlign.Start)
           RowDivider({ inset: 16 })
           Column({ space: 12 }) {
-            Text('深色模式')
-              .fontSize(15)
-              .fontColor($r('app.color.ink_primary'))
-              .width('100%')
+            Text('深色模式').fontSize(15).fontColor($r('app.color.ink_primary')).width('100%')
             Row() {
               this.themeOption('system', '跟随系统')
               this.themeOption('light', '浅色')
               this.themeOption('dark', '深色')
-            }
-            .width('100%')
-            .padding(4)
-            .backgroundColor($r('app.color.bg_track'))
-            .borderRadius(12)
-          }
-          .width('100%')
-          .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 })
-          .alignItems(HorizontalAlign.Start)
+            }.width('100%').padding(4).backgroundColor($r('app.color.bg_track')).borderRadius(12)
+          }.width('100%').padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 }).alignItems(HorizontalAlign.Start)
         }
-      }
-      .width('100%')
-
-      Column({ space: 4 }) {
-        GroupTitle({ text: '数据' })
+      } else if (this.section === 'data') {
+        this.sectionHeader('数据')
         GroupCard() {
           SettingsRow({ title: '备份导出', hint: true, onTap: () => this.exportBackup() })
           RowDivider({ inset: 16 })
           SettingsRow({ title: '从备份恢复', hint: true, onTap: () => this.pickRestore() })
           RowDivider({ inset: 16 })
-          SettingsRow({
-            title: '归档的日子',
-            value: `${this.store.archivedViews.length}`,
-            hint: true,
-            onTap: () => {
-              this.stack().pushPath({ name: 'archive' });
-            }
-          })
+          SettingsRow({ title: '归档的日子', value: `${this.store.archivedViews.length}`, hint: true, onTap: () => { this.stack().pushPath({ name: 'archive' }); } })
         }
-      }
-      .width('100%')
-
-      Column({ space: 4 }) {
-        GroupTitle({ text: '关于' })
+      } else {
+        this.sectionHeader('关于')
         GroupCard() {
           SettingsRow({ title: '给个好评', hint: true, onTap: () => {
             const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -462,13 +454,8 @@ export struct MeView {
           RowDivider({ inset: 16 })
           SettingsRow({ title: '版本', value: this.version })
         }
-        Text('无账号 · 无广告 · 数据只保存在本机')
-          .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
-          .width('100%')
-          .textAlign(TextAlign.Center)
+        Text('无账号 · 无广告 · 数据只保存在本机').fontSize(12).fontColor($r('app.color.ink_secondary')).width('100%').textAlign(TextAlign.Center)
       }
-      .width('100%')
     }
     .width('100%')
   }

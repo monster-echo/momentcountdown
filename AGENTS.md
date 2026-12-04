@@ -26,6 +26,27 @@ EMU=<target> python3 scripts/emu.py shot home   # shot / dump / tap / wait / swi
   精确点按要加 `--exact`。卡片 / FAB 这类无文字控件直接给坐标（`click`）。
 - 安装 / 覆盖安装会保留数据；`bm uninstall -n <bundle> -k` 可只清数据。
 
+## UI 越界 / 裁切检查
+
+```bash
+EMU=127.0.0.1:5557 DENSITY=3 python3 scripts/ui_audit.py
+```
+
+会报四类：超出屏幕、文字超出父容器、可点击区域 <44vp、同层可点击重叠。系统状态栏节点（`__Common__` / `metaballNode` / 时间 Row）是误报，忽略。
+滚动容器边缘的 3vp 残片也属正常裁切，但**标题 / 按钮 / 卡片**被裁就要修。
+
+已踩过的坑：
+
+- **`Button` 上不要用 `.border()` 做描边**：这个 SDK 里圆角会失效，变成方角（Chip、GhostButton 都中过）。次按钮改用 `bg_card` + 轻阴影。
+- 新建分类放首页 `⋯` 菜单，不要在分类条里再放一个 `＋`：和右下角新建日子的 FAB 两个加号会混淆，也容易被误认为压住下面的内容。
+- 模板分组行也要 `Scroll`，6 个分组在 360vp 上会溢出被裁。
+- 编辑页保存条要盖在 `Scroll` 上（Stack），不要排在 Scroll 下面；否则表单会在滚动区底边被硬切一刀。底部 padding 要给 `96 + safeBottomVp`。
+- 卡片网格不要用「百分比宽度 + Flex wrap」：子卡片的最小内容宽度会把百分比撑破，Flex 就每行只放一张、右边留半屏空白（皮肤馆窄窗口就是这样）。现在按实测内容宽度算列数，并用 Row + layoutWeight 手动分行；单卡最小宽度：封面 110vp、卡片皮肤 150vp。
+- 皮肤卡片的「名称 / 使用中」行固定 20vp 高，否则同一行两张卡高度不一致；白色皮肤预览要加 1px 内描边，不然预览和白色卡面糊在一起。
+- 卡片数字按位数缩：`digitsFont()`，5 位数还按 3 位数画就会把「天」挤出卡片（引导页 2×4 已实测）。
+- Pro 页不要按环境改 UI：`IapService.isSupported()` 在模拟器为 false，曾经把「仅支持华为手机」画进按钮，既像报错又没信息量。价格/立即解锁/恢复购买始终照常渲染，点按不支持时用 toast 说明。
+- 详情页三个操作按钮用 `layoutWeight(1)` + `maxWidth(96)`，不要写死 96，窄窗口 / 分栏会溢出。
+
 ## 造演示数据（截图 / 走查用）
 
 数据库在 `/data/app/el2/100/database/tech.zhongbei.momentcountdown/entry/rdb/moment_countdown.db`（S1 明文）。

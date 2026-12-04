@@ -32,10 +32,9 @@ export struct CoverSurface {
     let fontScale: number = 1;
     try {
       fontScale = this.getUIContext().vp2px(1);
-    } catch (e) {
+    } catch (_e) {
       // 桌面卡片的渲染进程里拿不到 UIContext 时按 1 算，只影响装饰 emoji 的大小
       fontScale = 1;
-      console.error(`MCDIAG ui context failed ${JSON.stringify(e)}`);
     }
     const options: CoverDrawOptions = {
       muted: this.muted,
@@ -48,7 +47,6 @@ export struct CoverSurface {
     } catch (e) {
       hilog.error(0x0001, TAG, 'draw failed %{public}d x %{public}d: %{public}s',
         this.widthVp, this.heightVp, JSON.stringify(e));
-      console.error(`MCDIAG draw failed ${JSON.stringify(e)}`);
     }
   }
 
@@ -80,7 +78,6 @@ export struct CoverSurface {
             this.heightVp = this.ctx.height;
             hilog.info(0x0001, TAG, 'canvas ready %{public}d x %{public}d cover=%{public}s',
               this.widthVp, this.heightVp, this.coverId);
-            console.info(`MCDIAG canvas ready ${this.widthVp} x ${this.heightVp} cover=${this.coverId}`);
             this.paint();
           })
           .onAreaChange((_oldValue: Area, newValue: Area) => {

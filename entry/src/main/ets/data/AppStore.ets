@@ -1,7 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { promptAction } from '@kit.ArkUI';
+import { preferences } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { AccentPalette, accentPalette } from '../common/Constants';
+import { AccentPalette, accentPalette, AppConstants } from '../common/Constants';
 import { Layout } from '../common/Layout';
 import { ThemeManager } from '../common/ThemeManager';
 import {
@@ -11,7 +12,8 @@ import {
   CountdownEvent,
   EventView,
   NavRequest,
-  NavTarget
+  NavTarget,
+  SortMode
 } from '../common/Types';
 import { compareEvents, computeView, todayLocal } from '../model/DateCalc';
 import { SolarDate } from '../model/LunarCalendar';
@@ -24,6 +26,13 @@ import { ReviewPrompt } from '../services/ReviewPrompt';
 const TAG: string = 'MomentStore';
 
 type NavHandler = (req: NavRequest) => void;
+
+function parseSortMode(value: string): SortMode {
+  if (value === 'created' || value === 'custom') {
+    return value;
+  }
+  return 'smart';
+}
 
 /**
  * 应用级状态：唯一的数据入口。页面不直接碰数据库，增删改都走这里，
@@ -51,6 +60,8 @@ export class AppStore {
   @Trace categories: Category[] = [];
   /** 「今天」。跨零点时由首页的轻量定时器推进，所有天数随之重算。 */
   @Trace today: SolarDate = todayLocal();
+  /** 首页排序模式，重启后从 Preferences 恢复 */
+  @Trace sortMode: SortMode = 'smart';
   @Trace currentBreakpoint: BreakpointType = 'sm';
   @Trace windowWidthVp: number = 360;
   @Trace windowHeightVp: number = 780;
@@ -160,8 +171,11 @@ export class AppStore {
     try {
       await this.db.open(context);
       this.dark = ThemeManager.isDarkNow();
+      this.sortMode = this.readSortMode(context);
       await this.reload();
-      this.privacyAccepted = this.settings.privacyAccepted;
+      // 隐私声明由平台隐私托管在应用启动前完成，应用内不再二次拦截。
+      this.privacyAccepted = true;
+      this.settings.privacyAccepted = true;
       ThemeManager.applyMode(this.settings.themeMode);
       this.initialized = true;
       if (this.pendingNav && this.navHandler) {
@@ -173,13 +187,6 @@ export class AppStore {
       hilog.error(0x0001, TAG, 'init failed: %{public}s', JSON.stringify(e));
       this.initialized = true;
     }
-  }
-
-  async acceptPrivacy(): Promise<void> {
-    this.privacyAccepted = true;
-    const next: AppSettings = this.cloneSettings();
-    next.privacyAccepted = true;
-    await this.persistSettings(next);
   }
 
   private async reload(): Promise<void> {
@@ -382,6 +389,84 @@ export class AppStore {
   async persistSettings(next: AppSettings): Promise<void> {
     this.settings = next;
     await this.db.saveSettings(next);
+    await this.afterChange();
+  }
+
+  private readSortMode(context: common.UIAbilityContext): SortMode {
+    try {
+      const prefs: preferences.Preferences =
+        preferences.getPreferencesSync(context, { name: AppConstants.PREFS_NAME });
+      return parseSortMode(prefs.getSync(AppConstants.SORT_MODE_KEY, 'smart') as string);
+    } catch (e) {
+      hilog.warn(0x0001, TAG, 'read sort mode failed: %{public}s', JSON.stringify(e));
+      return 'smart';
+    }
+  }
+
+  private async writeSortMode(mode: SortMode): Promise<void> {
+    if (!this.context) {
+      return;
+    }
+    try {
+      const prefs: preferences.Preferences =
+        preferences.getPreferencesSync(this.context, { name: AppConstants.PREFS_NAME });
+      prefs.putSync(AppConstants.SORT_MODE_KEY, mode);
+      await prefs.flush();
+    } catch (e) {
+      hilog.warn(0x0001, TAG, 'write sort mode failed: %{public}s', JSON.stringify(e));
+    }
+  }
+
+  /** 切回日期排序时清掉拖拽写下的手动顺序，日期排序才真的生效。 */
+  async setSortMode(mode: SortMode): Promise<void> {
+    if (this.sortMode === mode) {
+      return;
+    }
+    this.sortMode = mode;
+    await this.writeSortMode(mode);
+    if (mode === 'smart') {
+      await this.clearSortOrder();
+    }
+  }
+
+  private async clearSortOrder(): Promise<void> {
+    let changed: boolean = false;
+    for (let i: number = 0; i < this.events.length; i++) {
+      if (this.events[i].sortOrder !== 0) {
+        const next: CountdownEvent = this.cloneEvent(this.events[i]);
+        next.sortOrder = 0;
+        await this.db.upsertEvent(next);
+        this.events.splice(i, 1, next);
+        changed = true;
+      }
+    }
+    if (changed) {
+      await this.afterChange();
+    }
+  }
+
+  /**
+   * 首页拖拽后的整份顺序（未置顶的日子，按展示顺序）。
+   * 按数组下标写 sortOrder 并落库，同时切到自定义排序。
+   */
+  async reorder(orderedIds: string[]): Promise<void> {
+    if (orderedIds.length === 0) {
+      return;
+    }
+    for (let i: number = 0; i < orderedIds.length; i++) {
+      const event: CountdownEvent | null = this.eventById(orderedIds[i]);
+      if (!event || event.pinned || event.sortOrder === i + 1) {
+        continue;
+      }
+      const next: CountdownEvent = this.cloneEvent(event);
+      next.sortOrder = i + 1;
+      await this.db.upsertEvent(next);
+      this.replaceEvent(next);
+    }
+    if (this.sortMode !== 'custom') {
+      this.sortMode = 'custom';
+      await this.writeSortMode('custom');
+    }
     await this.afterChange();
   }
 

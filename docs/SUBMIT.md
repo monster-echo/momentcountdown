@@ -34,7 +34,8 @@
 ## D. 合规（需要你）
 
 - [x] 隐私政策与用户协议正文 → `entry/src/main/resources/rawfile/legal/`
-- [ ] 托管隐私政策为 HTTPS 页面，URL 填进 AGC
+- [x] 隐私政策与用户协议已托管为 HTTPS 页面：`https://auth.zhongbei.tech/legal/momentcountdown/{privacy,terms}`（2026-12-01 核验 200）
+- [ ] 在 AGC 版本页填写上述两条链接（AGC 仍为华为「隐私托管」，未改控制台）
 - [ ] APP 备案（单机应用仍需按应用市场要求完成备案主体信息）
 - [ ] 确认权限清单（INTERNET / PUBLISH_AGENT_REMINDER）与政策一致
 
