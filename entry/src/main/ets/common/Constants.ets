@@ -5,6 +5,7 @@ import { AccentTheme } from './Types';
  * bundleName 同时写在 module.json5 与 shortcuts_config.json，改的时候三处一起改。
  */
 export class AppConstants {
+  static readonly APP_NAME: string = '时光倒数';
   static readonly BUNDLE_NAME: string = 'tech.zhongbei.momentcountdown';
   static readonly DB_NAME: string = 'moment_countdown.db';
   /** 卡片进程首帧用的「最近日子」快照放在 Preferences，读得到就立刻画，读不到再查库 */
@@ -12,11 +13,13 @@ export class AppConstants {
   static readonly CARD_DEFAULTS_KEY: string = 'card.defaults';
   /** 首页排序模式，跟卡片快照放同一个 Preferences */
   static readonly SORT_MODE_KEY: string = 'home.sortMode';
+  /** 冷启动首帧同步判定是否启用隐私密码锁 */
+  static readonly PIN_ENABLED_KEY: string = 'security.pinEnabled';
 
   /** 华为 IAP 非消耗型商品。上架前与 AGC「商品运营」里的 ID 核对一致。 */
   static readonly IAP_PRO_PRODUCT: string = 'moment_pro_lifetime';
-  static readonly PRO_PRICE_TEXT: string = '¥12';
-  static readonly PRO_ORIGINAL_PRICE_TEXT: string = '¥18';
+  static readonly PRO_PRICE_TEXT: string = '';
+  static readonly PRO_ORIGINAL_PRICE_TEXT: string = '';
 
   static readonly TITLE_LIMIT: number = 20;
   static readonly NOTE_LIMIT: number = 200;
@@ -34,7 +37,7 @@ export class AppConstants {
 
   static readonly SUPPORT_EMAIL: string = 'hello@zhongbei.tech';
   static readonly OPERATOR: string = '苏州终北科技有限公司';
-  static readonly POLICY_UPDATED_DATE: string = '2026年11月28日';
+  static readonly POLICY_UPDATED_DATE: string = '2026年12月6日';
   /** 应用市场详情页，评分 / 分享 App 用；未上架时打不开会回落成提示 */
   static readonly STORE_DETAIL_URL: string =
     'store://appgallery.huawei.com/app/detail?id=tech.zhongbei.momentcountdown';
@@ -43,9 +46,9 @@ export class AppConstants {
 export interface AccentPalette {
   /** 装饰色：插画、图标、选中描边。亮色不能直接承载白字 */
   accent: string;
-  /** 白字按钮底：主按钮、FAB */
+  /** 白字按钮底：主按钮、FAB（对比度 ≥ 4.9:1） */
   strong: string;
-  /** 强调色文字：标签、Tab 选中、价格 */
+  /** 强调色文字：标签、Tab 选中、价格（对比度 ≥ 4.8:1） */
   text: string;
   /** 选中底 */
   soft: string;
@@ -58,11 +61,11 @@ interface AccentRow {
 }
 
 const ACCENT_TABLE: AccentRow[] = [
-  { theme: 'orange', values: ['#FF7A45', '#E8602A', '#B54A1A', 'rgba(255,122,69,0.1)', '#FF8F5E', '#E8602A', '#FF8F5E', 'rgba(255,143,94,0.15)'] },
-  { theme: 'pink', values: ['#FF6E8E', '#D9416A', '#B32850', 'rgba(255,110,142,0.1)', '#FF8AA3', '#D9416A', '#FF9DB3', 'rgba(255,138,163,0.16)'] },
-  { theme: 'terra', values: ['#C75B39', '#B04A2B', '#9A3E22', 'rgba(199,91,57,0.1)', '#E8845F', '#B04A2B', '#F09A78', 'rgba(232,132,95,0.16)'] },
-  { theme: 'blue', values: ['#5B8DEF', '#2F6BE0', '#2457C5', 'rgba(91,141,239,0.1)', '#8FB3F7', '#2F6BE0', '#9DBFF9', 'rgba(143,179,247,0.16)'] },
-  { theme: 'green', values: ['#3E8E55', '#2E7A44', '#276E3B', 'rgba(62,142,85,0.1)', '#7CC493', '#2E7A44', '#8FD3A5', 'rgba(124,196,147,0.16)'] }
+  { theme: 'orange', values: ['#FF7A45', '#C24616', '#A84215', 'rgba(255,122,69,0.1)', '#FF8F5E', '#C24616', '#FF9A6E', 'rgba(255,143,94,0.15)'] },
+  { theme: 'pink', values: ['#FF6E8E', '#B82D56', '#A6244B', 'rgba(255,110,142,0.1)', '#FF8AA3', '#B82D56', '#FF9DB3', 'rgba(255,138,163,0.16)'] },
+  { theme: 'terra', values: ['#C75B39', '#A84324', '#963A1E', 'rgba(199,91,57,0.1)', '#E8845F', '#A84324', '#F09A78', 'rgba(232,132,95,0.16)'] },
+  { theme: 'blue', values: ['#5B8DEF', '#2457C5', '#1E4EB8', 'rgba(91,141,239,0.1)', '#8FB3F7', '#2457C5', '#9DBFF9', 'rgba(143,179,247,0.16)'] },
+  { theme: 'green', values: ['#3E8E55', '#266D3B', '#216335', 'rgba(62,142,85,0.1)', '#7CC493', '#266D3B', '#8FD3A5', 'rgba(124,196,147,0.16)'] }
 ];
 
 export const ACCENT_THEME_IDS: AccentTheme[] = ['orange', 'pink', 'terra', 'blue', 'green'];

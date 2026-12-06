@@ -4,7 +4,7 @@ import { emptyEvent } from '../data/EventDatabase';
 import { EventView } from '../common/Types';
 import { Layout } from '../common/Layout';
 import { computeView, todayLocal } from '../model/DateCalc';
-import { COVER_INK_DARK, COVER_INK_LIGHT, coverInk } from './CoverPainter';
+import { COVER_INK_DARK, COVER_INK_LIGHT, COVER_INK_MUTED, coverInk } from './CoverPainter';
 import { CoverSurface } from './CoverSurface';
 
 /** @Param 必须有本地初值；父组件每次都会传入真正的 view。 */
@@ -29,15 +29,22 @@ export function menuStyle(): ContextMenuOptions {
 /** 列表行 / 置顶大卡 / 详情页共用的一组文案口径。 */
 export class EventText {
   static inkOf(view: EventView): string {
-    return view.event.coverId === 'photo' ? COVER_INK_LIGHT : coverInk(view.event.coverId);
+    if (view.state === 'past') {
+      return COVER_INK_MUTED;
+    }
+    return view.event.coverId === 'photo' ? COVER_INK_LIGHT : coverInk(view.event.coverId, false);
   }
 
   static isDarkInk(view: EventView): boolean {
-    return EventText.inkOf(view) === COVER_INK_DARK;
+    const ink: string = EventText.inkOf(view);
+    return ink === COVER_INK_DARK || ink === COVER_INK_MUTED;
   }
 
-  /** 大卡标题：距 考研 / 在一起 已经 */
+  /** 大卡标题：距 考研 / 在一起 已经 / 国庆假期 · 进行中 */
   static heading(view: EventView): string {
+    if (view.inSpan) {
+      return `${view.event.title} · 进行中`;
+    }
     if (view.event.direction === 'up') {
       return view.state === 'upPending' ? `距 ${view.event.title} 开始` : view.event.title;
     }
@@ -50,6 +57,9 @@ export class EventText {
 
   /** 列表右侧小字 */
   static captionOf(view: EventView): string {
+    if (view.inSpan && view.state === 'today') {
+      return '今天结束';
+    }
     if (view.state === 'today') {
       return '就是今天';
     }
@@ -61,6 +71,9 @@ export class EventText {
 
   /** 大卡/详情日期前的方向词，避免「13481 天」被当成倒数 */
   static directionLabel(view: EventView): string {
+    if (view.inSpan) {
+      return view.state === 'today' ? '今天结束' : '距结束';
+    }
     if (view.state === 'today') {
       return '';
     }
@@ -177,12 +190,32 @@ export struct HeroCard {
         }
         .alignItems(VerticalAlign.Bottom)
 
-        Text(`${EventText.directionLabel(this.view) !== '' ? EventText.directionLabel(this.view) + ' · ' : ''}${this.view.dateText}`)
-          .fontSize(13)
-          .fontColor(EventText.inkOf(this.view))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.view.inSpan) {
+          Column({ space: Layout.S4 }) {
+            Text(this.view.spanStatusText)
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor(EventText.inkOf(this.view))
+              .fontFeature('"tnum" on')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+            Progress({ value: this.view.spanProgressPercent, total: 100, type: ProgressType.Linear })
+              .color(EventText.inkOf(this.view))
+              .backgroundColor(EventText.isDarkInk(this.view) ? '#26000000' : '#40FFFFFF')
+              .height(4)
+              .borderRadius(2)
+              .width('100%')
+          }
           .width('100%')
+        } else {
+          Text(`${EventText.directionLabel(this.view) !== '' ? EventText.directionLabel(this.view) + ' · ' : ''}${this.view.dateText}`)
+            .fontSize(13)
+            .fontColor(EventText.inkOf(this.view))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
       }
       .width('100%')
       .height('100%')
@@ -210,6 +243,8 @@ export struct EventRow {
   @Param view: EventView = defaultView();
   @Param categoryId: string = '';
   @Param highlight: boolean = false;
+  @Param selectable: boolean = false;
+  @Param selected: boolean = false;
   @BuilderParam menuContent: () => void = this.emptyMenu;
   @Event onOpen: () => void = () => {};
 
@@ -219,6 +254,11 @@ export struct EventRow {
 
   build() {
     Row({ space: Layout.S12 }) {
+      if (this.selectable) {
+        SymbolGlyph(this.selected ? $r('sys.symbol.checkmark_circle_fill') : $r('sys.symbol.circle'))
+          .fontSize(22)
+          .fontColor([this.selected ? $r('app.color.accent_text') : $r('app.color.ink_secondary')])
+      }
       Stack() {
         EventCover({ view: this.view, muted: this.view.state === 'past' })
       }
@@ -241,6 +281,13 @@ export struct EventRow {
           } else if (EventText.repeatLabel(this.view) !== '') {
             TagLabel({ text: EventText.repeatLabel(this.view) })
           }
+          if (this.view.event.checklist && this.view.event.checklist.length > 0) {
+            SymbolGlyph($r('sys.symbol.list_bullet'))
+              .fontSize(12)
+              .fontColor([$r('app.color.ink_secondary')])
+              .margin({ left: Layout.S8 })
+              .accessibilityText('包含准备清单')
+          }
           if (this.view.event.isLunar) {
             SymbolGlyph($r('sys.symbol.moon'))
               .fontSize(12)
@@ -252,12 +299,32 @@ export struct EventRow {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        Text(this.view.dateText)
-          .fontSize(12)
-          .fontColor($r('app.color.ink_secondary'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.view.inSpan) {
+          Column({ space: Layout.S4 }) {
+            Text(this.view.spanStatusText)
+              .fontSize(12)
+              .fontWeight(FontWeight.Medium)
+              .fontColor($r('app.color.accent_text'))
+              .fontFeature('"tnum" on')
+              .maxLines(1)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+              .width('100%')
+            Progress({ value: this.view.spanProgressPercent, total: 100, type: ProgressType.Linear })
+              .color($r('app.color.accent_solid'))
+              .backgroundColor($r('app.color.bg_track'))
+              .height(4)
+              .borderRadius(2)
+              .width('100%')
+          }
           .width('100%')
+        } else {
+          Text(this.view.dateText)
+            .fontSize(12)
+            .fontColor($r('app.color.ink_secondary'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .width('100%')
+        }
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)

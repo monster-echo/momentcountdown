@@ -14,7 +14,7 @@
     "pages": "$profile:main_pages",
     "requestPermissions": [
       {
-        // 网络只在购买 / 恢复 Pro 时由华为 IAP Kit 使用；其余功能全部离线可用
+        // 网络仅用于华为 IAP 购买/恢复 Pro，以及用户主动配置 WebDAV 云同步时直连其网盘；其余功能全部离线可用
         "name": "ohos.permission.INTERNET"
       },
       {

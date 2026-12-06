@@ -1,15 +1,23 @@
 import { common } from '@kit.AbilityKit';
-import { EditRouteParams, EventView } from '../common/Types';
+import { pasteboard } from '@kit.BasicServicesKit';
+import { AppConstants } from '../common/Constants';
+import { ChecklistItem, CountdownEvent, EditRouteParams, EventView } from '../common/Types';
 import { Layout } from '../common/Layout';
 import { ThemeManager } from '../common/ThemeManager';
 import { AppStore } from '../data/AppStore';
-import { addMonths, breakdownDuration, formatDate, formatDisplayDate } from '../model/DateCalc';
+import { formatEventAlmanacLine } from '../model/AlmanacInfo';
+import { formatDisplayDate, formatUnitCycle, nextCountUpAnniversary } from '../model/DateCalc';
 import { SolarDate } from '../model/LunarCalendar';
+import { MilestoneItem, computeAnniversaryMilestones, computeCountdownCheckpoints } from '../model/Milestones';
+import { exportEventsToIcs } from '../model/IcsCodec';
+import { buildShareCodeMessage } from '../model/ShareCode';
 import { BottomSheet, GhostButton, PrimaryButton, Segmented, toast } from '../components/Ui';
 import { defaultView, EventText } from '../components/EventCards';
 import { coverById } from '../model/Covers';
+import { COVER_MUTED_TOP } from '../components/CoverPainter';
 import { CoverSurface } from '../components/CoverSurface';
 import { WidgetGuideSheet } from '../components/WidgetGuide';
+import { BackupService } from '../services/BackupService';
 import { PosterInput, PosterLayout, PosterService, posterAspectRatio } from '../services/PosterService';
 import { PosterCanvasPreview } from '../components/PosterCanvasPreview';
 
@@ -19,8 +27,8 @@ interface PosterFrame {
 }
 
 /**
- * 事件详情（P4）：整屏封面 + 92fp 大数字 + 信息条 + 底部三个操作。
- * 左右滑动切换上 / 下一个日子；分享海报（P5）和加桌面引导（P9）是挂在页面上的半屏 Sheet。
+ * 事件详情（P4）：整屏封面 + 92fp 大数字（全状态可切单位）+ 今日庆贺横幅 + 备注展示
+ * + 纪念里程碑 / 倒数节点半屏 + 准备清单半屏 + 海报/口令/.ics 分享。
  */
 @ComponentV2
 export struct EventDetailPage {
@@ -28,27 +36,32 @@ export struct EventDetailPage {
   /** 进入后直接执行：share / widget */
   @Param initialAction: string = '';
   @Local store: AppStore = AppStore.getInstance();
-  /** 滑动切换时会变，所以不直接用 eventId */
   @Local currentId: string = '';
-  /** 正数日点数字循环切换单位：0 天 1 周 2 月 3 年 */
+  /** 点击大数字循环切换单位：0 天 1 周+天 2 个月+天 3 年+个月 */
   @Local unitMode: number = 0;
   @Local slideX: number = 0;
   @Local showShare: boolean = false;
   @Local showGuide: boolean = false;
+  @Local showMilestones: boolean = false;
+  @Local milestoneTab: number = 0;
+  @Local showChecklist: boolean = false;
+  @Local newCheckText: string = '';
   @Local posterLayout: PosterLayout = 'portrait';
   @Local showSignature: boolean = true;
+  @Local showPosterDate: boolean = true;
   @Local busy: boolean = false;
   @Local breatheOn: boolean = false;
   private breatheTimer: number = -1;
   private pathStack: NavPathStack | null = null;
 
-  /** 自己所在的导航栈：从首页或「我的」进来都能正确返回。 */
   private stack(): NavPathStack {
     return this.pathStack ?? this.store.homeStack;
   }
 
-  /** 详情页状态栏底色：取封面渐变的顶部色，深色封面配白字、浅色封面配深字。 */
   private statusBarColor(view: EventView): string {
+    if (view.state === 'past') {
+      return COVER_MUTED_TOP;
+    }
     const cover = coverById(view.event.coverId);
     if (cover.kind !== 'photo' && cover.colors.length > 0) {
       return cover.colors[0];
@@ -58,8 +71,8 @@ export struct EventDetailPage {
 
   aboutToAppear(): void {
     this.currentId = this.eventId;
+    this.syncDefaultMilestoneTab();
     this.startBreathing();
-    // 分栏（平板横屏 / 2in1）时详情只占右栏，不能让整个窗口铺到状态栏下面
     if (!Layout.useSidebar(this.store.currentBreakpoint)) {
       ThemeManager.setImmersive(true, !EventText.isDarkInk(this.current()), this.statusBarColor(this.current()));
     }
@@ -82,7 +95,11 @@ export struct EventDetailPage {
     }
   }
 
-  /** 封面呼吸：每 4 秒切换一次透明度，由属性动画平滑过渡；系统减弱动效时不启动。 */
+  private syncDefaultMilestoneTab(): void {
+    const view: EventView = this.current();
+    this.milestoneTab = view.state === 'future' ? 0 : 1;
+  }
+
   private startBreathing(): void {
     if (!ThemeManager.loopMotionAllowed() || this.breatheTimer >= 0) {
       return;
@@ -92,7 +109,6 @@ export struct EventDetailPage {
     }, 4000);
   }
 
-  /** 当前展示的日子；被删除时返回占位，页面据此显示「已删除」。 */
   private current(): EventView {
     return this.store.viewById(this.currentId) ?? defaultView();
   }
@@ -101,43 +117,41 @@ export struct EventDetailPage {
     return this.store.viewById(this.currentId) === null;
   }
 
-  /** 数字 ≥ 5 位时字号自动缩小一档（设计规范 §6）。 */
   private numberSize(text: string): number {
     return text.length >= 5 ? 68 : 92;
   }
 
-  /** 正数日按单位模式显示的 [数字, 单位]。 */
-  private upDisplay(view: EventView): string[] {
-    const parts = breakdownDuration(view.base, this.store.today, view.days);
-    if (this.unitMode === 1) {
-      return [`${parts.weeks}`, parts.weeks > 0 ? `周 ${parts.weekRemainder} 天` : '天'];
+  /** 对所有非「今天」状态（future / past / up / upPending）统一计算单位切换拆解。 */
+  private unitPair(view: EventView): string[] {
+    if (view.state === 'today') {
+      return ['今天', ''];
     }
-    if (this.unitMode === 2) {
-      return [`${parts.totalMonths}`, '个月'];
+    let from: SolarDate = this.store.today;
+    let to: SolarDate = view.occurrence;
+    if (view.state === 'up') {
+      from = view.base;
+      to = this.store.today;
+    } else if (view.state === 'past') {
+      from = view.occurrence;
+      to = this.store.today;
+    } else if (view.state === 'upPending') {
+      from = this.store.today;
+      to = view.base;
     }
-    if (this.unitMode === 3) {
-      return [`${parts.years}`, parts.months > 0 ? `年 ${parts.months} 个月` : '年'];
-    }
-    return [`${view.days}`, '天'];
+    return formatUnitCycle(from, to, view.days, this.unitMode);
   }
 
   private numberTextOf(view: EventView): string {
-    if (view.state === 'up') {
-      return this.upDisplay(view)[0];
-    }
-    return view.state === 'today' ? '今天' : `${view.days}`;
+    return this.unitPair(view)[0];
   }
 
   private unitTextOf(view: EventView): string {
-    if (view.state === 'up') {
-      return this.upDisplay(view)[1];
-    }
-    return view.state === 'today' ? '' : '天';
+    return this.unitPair(view)[1];
   }
 
   private cycleUnit(): void {
     const view: EventView = this.current();
-    if (view.state !== 'up') {
+    if (view.state === 'today') {
       return;
     }
     this.getUIContext().animateTo({ duration: 180, curve: Curve.EaseOut }, () => {
@@ -145,13 +159,16 @@ export struct EventDetailPage {
     });
   }
 
-  /** 下一个周年：2027-07-05（第 2 个纪念日） */
+  /** 下一个周年：农历事件按农历月日推算，公历按公历年推算。 */
   private nextAnniversary(view: EventView): string {
-    const years: number = breakdownDuration(view.base, this.store.today, Math.max(0, view.days)).years + 1;
-    return `${formatDate(addMonths(view.base, years * 12))}（第 ${years} 个）`;
+    const ann = nextCountUpAnniversary(view.event, this.store.today, this.store.settings.leapDayRule);
+    if (!ann) {
+      return '';
+    }
+    const lunarPart: string = ann.lunarText ? ` · 农历${ann.lunarText}` : '';
+    return `${ann.dateText}${lunarPart}（第 ${ann.years} 周年）`;
   }
 
-  /** 左滑看列表里的下一个，右滑看上一个；只有两个以内时不动。 */
   private slide(direction: number): void {
     const ids: string[] = [];
     for (const view of this.store.activeViews) {
@@ -172,6 +189,7 @@ export struct EventDetailPage {
     setTimeout(() => {
       this.currentId = ids[nextIndex];
       this.unitMode = 0;
+      this.syncDefaultMilestoneTab();
       this.slideX = direction * width * 0.3;
       if (!Layout.useSidebar(this.store.currentBreakpoint)) {
         ThemeManager.setImmersive(true, !EventText.isDarkInk(this.current()), this.statusBarColor(this.current()));
@@ -186,24 +204,25 @@ export struct EventDetailPage {
 
   private openEdit(): void {
     const params: EditRouteParams = { eventId: this.currentId, templateId: '' };
-    this.store.homeStack.pushPath({ name: 'edit', param: params });
+    this.stack().pushPath({ name: 'edit', param: params });
   }
 
   private posterInput(view: EventView): PosterInput {
     const input: PosterInput = {
-      caption: view.event.direction === 'up' ? '' : '距',
+      caption: view.event.direction === 'up' ? '已' : '距',
       title: view.event.title,
       numberText: view.state === 'today' ? '今天' : view.numberText,
       unitText: view.state === 'today' ? '就是今天' : view.unitText,
       dateText: formatDisplayDate(view.occurrence) + (view.lunarText ? ` · ${view.lunarText}` : ''),
+      showDate: this.showPosterDate,
       coverId: view.event.coverId,
+      photoPath: view.event.coverId === 'photo' ? view.event.customBgPath : '',
       signature: this.store.isPro ? this.showSignature : true,
       layout: this.posterLayout
     };
     return input;
   }
 
-  /** 生成海报文件 → 交给 action。任何一步失败都给出一句可读的提示。 */
   private async withPosterFile(action: (path: string) => Promise<boolean>, failText: string,
     successText: string, cancelText: string): Promise<void> {
     if (this.busy) {
@@ -219,8 +238,11 @@ export struct EventDetailPage {
         return;
       }
       const ok: boolean = await action(path);
-      toast(this.getUIContext(), ok ? successText : cancelText);
-    } catch (e) {
+      const feedback: string = ok ? successText : cancelText;
+      if (feedback) {
+        toast(this.getUIContext(), feedback);
+      }
+    } catch (_e) {
       toast(this.getUIContext(), failText);
     } finally {
       this.busy = false;
@@ -230,15 +252,40 @@ export struct EventDetailPage {
   private savePoster(): void {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.withPosterFile((path: string) => {
-      return PosterService.saveToAlbum(ctx, path, `${this.current().event.title} · 时光倒数`);
+      return PosterService.saveToAlbum(ctx, path, `${this.current().event.title} · ${AppConstants.APP_NAME}`);
     }, '保存失败，请重试', '已保存到相册', '已取消');
   }
 
   private sharePoster(): void {
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
     this.withPosterFile((path: string) => {
-      return PosterService.share(ctx, path, `${this.current().event.title} · 时光倒数`);
+      return PosterService.share(ctx, path, `${this.current().event.title} · ${AppConstants.APP_NAME}`);
     }, '暂不可用', '', '');
+  }
+
+  private copyShareCode(view: EventView): void {
+    const summary: string = view.state === 'today'
+      ? '就是今天'
+      : (view.state === 'up' ? `已经 ${view.days} 天` : (view.state === 'past' ? `已过 ${view.days} 天` : `还有 ${view.days} 天`));
+    const msg: string = buildShareCodeMessage(view.event, summary, AppConstants.APP_NAME);
+    try {
+      const data: pasteboard.PasteData = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, msg);
+      pasteboard.getSystemPasteboard().setDataSync(data);
+      toast(this.getUIContext(), '分享口令已复制');
+    } catch (_e) {
+      toast(this.getUIContext(), '复制失败，请重试');
+    }
+  }
+
+  private exportSingleIcs(view: EventView): void {
+    const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    const ics: string = exportEventsToIcs([view.event], this.store.categories, Date.now(), AppConstants.APP_NAME);
+    const name: string = BackupService.icsFileName(Date.now(), view.event.title);
+    BackupService.exportIcsFile(ctx, ics, name).then((ok: boolean) => {
+      toast(this.getUIContext(), ok ? '日历文件 (.ics) 已导出' : '已取消');
+    }).catch(() => {
+      toast(this.getUIContext(), '导出失败，请重试');
+    });
   }
 
   private convertToCountUp(): void {
@@ -256,18 +303,96 @@ export struct EventDetailPage {
     }
   }
 
+  private saveMilestoneAsEvent(view: EventView, item: MilestoneItem): void {
+    const ev: CountdownEvent = this.store.newEvent();
+    ev.title = item.saveTitle;
+    ev.targetDate = item.solarDate;
+    ev.direction = 'down';
+    ev.repeat = 'none';
+    ev.categoryId = view.event.categoryId;
+    ev.coverId = view.event.coverId === 'photo' ? 'b_life_sage' : view.event.coverId;
+    ev.remindDays = [0];
+    ev.remindTime = this.store.settings.defaultRemindTime;
+    ev.note = `源自「${view.event.title}」的${item.label}`;
+    this.store.saveEvent(ev, true).then(() => {
+      toast(this.getUIContext(), `已存为倒数日：${ev.title}`);
+    }).catch(() => {
+      toast(this.getUIContext(), '保存失败，请重试');
+    });
+  }
+
+  private checklistOf(view: EventView): ChecklistItem[] {
+    return view.event.checklist ?? [];
+  }
+
+  private checklistBadgeText(view: EventView): string {
+    const items: ChecklistItem[] = this.checklistOf(view);
+    if (items.length === 0) {
+      return '准备清单';
+    }
+    let done: number = 0;
+    for (const item of items) {
+      if (item.done) {
+        done++;
+      }
+    }
+    return `清单 · 已完成 ${done}/${items.length}`;
+  }
+
+  private addChecklistItem(view: EventView): void {
+    const trimmed: string = this.newCheckText.trim().substring(0, 60);
+    if (!trimmed) {
+      return;
+    }
+    const next: ChecklistItem[] = this.checklistOf(view).slice();
+    if (next.length >= 50) {
+      toast(this.getUIContext(), '最多添加 50 项');
+      return;
+    }
+    next.push({ id: this.store.newId(), text: trimmed, done: false });
+    this.newCheckText = '';
+    this.store.updateChecklist(view.event.id, next).catch(() => {});
+  }
+
+  private toggleChecklistItem(view: EventView, itemId: string): void {
+    const next: ChecklistItem[] = this.checklistOf(view).map((item: ChecklistItem): ChecklistItem => {
+      if (item.id === itemId) {
+        return { id: item.id, text: item.text, done: !item.done };
+      }
+      return { id: item.id, text: item.text, done: item.done };
+    });
+    this.store.updateChecklist(view.event.id, next).catch(() => {});
+  }
+
+  private removeChecklistItem(view: EventView, itemId: string): void {
+    const next: ChecklistItem[] = this.checklistOf(view).filter((item: ChecklistItem) => item.id !== itemId);
+    this.store.updateChecklist(view.event.id, next).catch(() => {});
+  }
+
+  private milestoneItems(view: EventView): MilestoneItem[] {
+    if (view.state === 'future' && this.milestoneTab === 0) {
+      return computeCountdownCheckpoints(view.event, this.store.today, this.store.settings.leapDayRule);
+    }
+    return computeAnniversaryMilestones(
+      view.event,
+      this.store.today,
+      this.store.settings.countFrom,
+      this.store.settings.leapDayRule
+    );
+  }
+
   // ------------------------------------------------------------------ 各区块
 
   @Builder
-  actionButton(symbol: Resource, label: string, ink: string, action: () => void) {
+  actionButton(symbol: Resource, label: string, view: EventView, action: () => void) {
     Button({ type: ButtonType.Normal, stateEffect: true }) {
       Column({ space: Layout.S4 }) {
         SymbolGlyph(symbol)
           .fontSize(22)
-          .fontColor([ink])
+          .fontColor([EventText.inkOf(view)])
         Text(label)
           .fontSize(12)
-          .fontColor(ink)
+          .fontColor(EventText.inkOf(view))
           .maxLines(1)
       }
     }
@@ -275,7 +400,7 @@ export struct EventDetailPage {
     .constraintSize({ maxWidth: 96 })
     .height(56)
     .borderRadius(Layout.R_CONTROL)
-    .backgroundColor(ink === '#3A2A1E' ? '#8CFFFFFF' : '#30FFFFFF')
+    .backgroundColor(EventText.isDarkInk(view) ? '#8CFFFFFF' : '#30FFFFFF')
     .accessibilityText(label)
     .onClick(() => {
       action();
@@ -283,22 +408,47 @@ export struct EventDetailPage {
   }
 
   @Builder
-  glassButton(symbol: Resource, a11y: string, ink: string, action: () => void) {
+  glassButton(symbol: Resource, a11y: string, view: EventView, action: () => void) {
     Button({ type: ButtonType.Circle }) {
       SymbolGlyph(symbol)
         .fontSize(20)
-        .fontColor([ink])
+        .fontColor([EventText.inkOf(view)])
     }
     .width(44)
     .height(44)
-    .backgroundColor(ink === '#3A2A1E' ? '#8CFFFFFF' : '#33FFFFFF')
+    .backgroundColor(EventText.isDarkInk(view) ? '#8CFFFFFF' : '#33FFFFFF')
     .accessibilityText(a11y)
     .onClick(() => {
       action();
     })
   }
 
-  /** 重复事件的信息前缀：每月 / 每周 / 第 N 次。 */
+  @Builder
+  featurePill(symbol: Resource, label: string, view: EventView, onTap: () => void) {
+    Button({ type: ButtonType.Normal, stateEffect: true }) {
+      Row({ space: 6 }) {
+        SymbolGlyph(symbol)
+          .fontSize(15)
+          .fontColor([EventText.inkOf(view)])
+        Text(label)
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(EventText.inkOf(view))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+      }
+      .padding({ left: Layout.S12, right: Layout.S12 })
+    }
+    .layoutWeight(1)
+    .height(44)
+    .borderRadius(Layout.R_CONTROL)
+    .backgroundColor(EventText.isDarkInk(view) ? '#85FFFFFF' : '#2EFFFFFF')
+    .accessibilityText(label)
+    .onClick(() => {
+      onTap();
+    })
+  }
+
   private infoPrefix(view: EventView): string {
     if (view.event.repeat === 'monthly') {
       return '每月 · ';
@@ -312,21 +462,61 @@ export struct EventDetailPage {
     return '';
   }
 
-  /** 只有真的有信息可讲时才占一条：今天、非周年的正数日都不显示。 */
-  private hasInfo(view: EventView): boolean {
-    if (view.state === 'today') {
-      return false;
-    }
-    if (view.state === 'up') {
-      return view.event.repeat === 'yearly';
-    }
-    return true;
-  }
-
   @Builder
   infoBar(view: EventView) {
-    Column({ space: Layout.S8 }) {
-      if (view.state === 'past') {
+    Column({ space: Layout.S12 }) {
+      Row({ space: 6 }) {
+        SymbolGlyph($r('sys.symbol.calendar'))
+          .fontSize(14)
+          .fontColor([EventText.inkOf(view)])
+        Text(formatEventAlmanacLine(view.event, view.occurrence, this.store.today, this.store.settings.leapDayRule))
+          .fontSize(12)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(EventText.inkOf(view))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .layoutWeight(1)
+      }
+      .width('100%')
+      .padding({ left: Layout.S12, right: Layout.S12, top: Layout.S8, bottom: Layout.S8 })
+      .borderRadius(Layout.R_CONTROL)
+      .backgroundColor(EventText.isDarkInk(view) ? '#78FFFFFF' : '#29000000')
+      .alignItems(VerticalAlign.Center)
+
+      if (view.event.note.trim() !== '') {
+        Text(view.event.note.trim())
+          .fontSize(13)
+          .lineHeight(20)
+          .fontColor(EventText.inkOf(view))
+          .maxLines(3)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .width('100%')
+          .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 })
+          .borderRadius(Layout.R_CONTROL)
+          .backgroundColor(EventText.isDarkInk(view) ? '#78FFFFFF' : '#29000000')
+      }
+
+      if (view.inSpan) {
+        Column({ space: Layout.S8 }) {
+          Text(view.spanStatusText)
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(EventText.inkOf(view))
+            .fontFeature('"tnum" on')
+            .width('100%')
+          Progress({ value: view.spanProgressPercent, total: 100, type: ProgressType.Linear })
+            .color(EventText.inkOf(view))
+            .backgroundColor(EventText.isDarkInk(view) ? '#26000000' : '#40FFFFFF')
+            .height(6)
+            .borderRadius(3)
+            .width('100%')
+        }
+        .width('100%')
+        .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S12, bottom: Layout.S12 })
+        .borderRadius(Layout.R_CONTROL)
+        .backgroundColor(EventText.isDarkInk(view) ? '#78FFFFFF' : '#29000000')
+        .alignItems(HorizontalAlign.Start)
+      } else if (view.state === 'past') {
         Row({ space: Layout.S12 }) {
           Text(`已过去 ${view.days} 天`)
             .fontSize(13)
@@ -339,7 +529,7 @@ export struct EventDetailPage {
               .fontWeight(FontWeight.Medium)
               .fontColor($r('app.color.bg_card'))
           }
-          .height(36)
+          .height(44)
           .padding({ left: Layout.S16, right: Layout.S16 })
           .borderRadius(99)
           .backgroundColor($r('app.color.ink_primary'))
@@ -349,7 +539,7 @@ export struct EventDetailPage {
         }
         .width('100%')
         .alignItems(VerticalAlign.Center)
-      } else if (view.state === 'up') {
+      } else if (view.state === 'up' && view.event.repeat === 'yearly' && this.nextAnniversary(view) !== '') {
         Text(`下一个纪念日 · ${this.nextAnniversary(view)}`)
           .fontSize(13)
           .fontColor(EventText.inkOf(view))
@@ -358,7 +548,7 @@ export struct EventDetailPage {
         Text(`${view.days} 天后开始`)
           .fontSize(13)
           .fontColor(EventText.inkOf(view))
-      } else {
+      } else if (view.state === 'future') {
         Column({ space: Layout.S8 }) {
           Row({ space: 4 }) {
             if (view.event.repeat === 'yearly') {
@@ -393,27 +583,226 @@ export struct EventDetailPage {
           ? (EventText.isDarkInk(view) ? '#66FFFFFF' : '#26FFFFFF') : Color.Transparent)
         .alignItems(HorizontalAlign.Start)
       }
+
+      Row({ space: Layout.S12 }) {
+        this.featurePill(
+          $r('sys.symbol.flag_fill'),
+          view.state === 'future' ? '倒数与里程碑' : '纪念里程碑',
+          view,
+          () => {
+            this.syncDefaultMilestoneTab();
+            this.showMilestones = true;
+          }
+        )
+        this.featurePill(
+          $r('sys.symbol.list_bullet'),
+          this.checklistBadgeText(view),
+          view,
+          () => {
+            this.showChecklist = true;
+          }
+        )
+      }
+      .width('100%')
     }
     .width('100%')
     .alignItems(HorizontalAlign.Start)
-    .margin({ left: Layout.S24, right: Layout.S24 })
+    .padding({ left: Layout.S24, right: Layout.S24 })
   }
 
-  /** 宽屏（平板 / 2in1 的详情栏足够宽）时，分享面板改成左图右控件，海报能放大不少。 */
+  @Builder
+  milestoneSheet(view: EventView) {
+    Column({ space: Layout.S12 }) {
+      if (view.state === 'future') {
+        Segmented({
+          options: ['倒数关键节点', '纪念里程碑'],
+          selected: this.milestoneTab,
+          onSelect: (idx: number) => {
+            this.milestoneTab = idx;
+          }
+        })
+      }
+
+      List({ space: Layout.S8 }) {
+        ForEach(this.milestoneItems(view), (item: MilestoneItem) => {
+          ListItem() {
+            Row({ space: Layout.S12 }) {
+              Column({ space: 4 }) {
+                Row({ space: Layout.S8 }) {
+                  Text(item.label)
+                    .fontSize(15)
+                    .fontWeight(FontWeight.Bold)
+                    .fontColor($r('app.color.ink_primary'))
+                  Text(item.statusText)
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor(item.status === 'reached' ? $r('app.color.ink_secondary') : $r('app.color.accent_text'))
+                }
+                Text(`${item.displayDate}${item.lunarText ? ' · ' + item.lunarText : ''}`)
+                  .fontSize(12)
+                  .fontColor($r('app.color.ink_secondary'))
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+              }
+              .layoutWeight(1)
+              .alignItems(HorizontalAlign.Start)
+
+              if (item.status === 'upcoming') {
+                Button({ type: ButtonType.Normal, stateEffect: true }) {
+                  Text('存为倒数日')
+                    .fontSize(12)
+                    .fontWeight(FontWeight.Medium)
+                    .fontColor($r('app.color.accent_text'))
+                }
+                .height(44)
+                .padding({ left: Layout.S12, right: Layout.S12 })
+                .borderRadius(Layout.R_CONTROL)
+                .backgroundColor($r('app.color.accent_soft'))
+                .accessibilityText(`存为倒数日 ${item.label}`)
+                .onClick(() => {
+                  this.saveMilestoneAsEvent(view, item);
+                })
+              }
+            }
+            .width('100%')
+            .padding({ left: Layout.S16, right: Layout.S12, top: Layout.S12, bottom: Layout.S12 })
+            .borderRadius(Layout.R_CONTROL)
+            .backgroundColor($r('app.color.bg_card'))
+            .alignItems(VerticalAlign.Center)
+          }
+        }, (item: MilestoneItem) => `${item.id}_${item.solarDate}_${item.status}`)
+      }
+      .width('100%')
+      .layoutWeight(1)
+      .scrollBar(BarState.Off)
+      .edgeEffect(EdgeEffect.Spring)
+    }
+    .width('100%')
+    .layoutWeight(1)
+  }
+
+  @Builder
+  checklistSheet(view: EventView) {
+    Column({ space: Layout.S12 }) {
+      Row({ space: Layout.S8 }) {
+        TextInput({ text: this.newCheckText, placeholder: '添加准备事项（如复习真题、买礼物）' })
+          .layoutWeight(1)
+          .height(44)
+          .fontSize(14)
+          .fontColor($r('app.color.ink_primary'))
+          .placeholderColor($r('app.color.ink_secondary'))
+          .caretColor(this.store.palette.accent)
+          .backgroundColor($r('app.color.bg_card'))
+          .borderRadius(Layout.R_CONTROL)
+          .border({ width: 1, color: $r('app.color.field_border') })
+          .maxLength(60)
+          .enterKeyType(EnterKeyType.Done)
+          .onSubmit(() => {
+            this.addChecklistItem(view);
+          })
+          .onChange((val: string) => {
+            this.newCheckText = val;
+          })
+
+        Button({ type: ButtonType.Normal, stateEffect: true }) {
+          Text('添加')
+            .fontSize(14)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.on_accent'))
+        }
+        .height(44)
+        .padding({ left: Layout.S16, right: Layout.S16 })
+        .borderRadius(Layout.R_CONTROL)
+        .backgroundColor(this.store.palette.strong)
+        .onClick(() => {
+          this.addChecklistItem(view);
+        })
+      }
+      .width('100%')
+
+      if (this.checklistOf(view).length === 0) {
+        Column({ space: Layout.S8 }) {
+          SymbolGlyph($r('sys.symbol.list_bullet'))
+            .fontSize(32)
+            .fontColor([$r('app.color.ink_secondary')])
+          Text('还没有准备事项')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.ink_primary'))
+          Text('把备考任务、心愿清单或出行物品记在这里')
+            .fontSize(13)
+            .fontColor($r('app.color.ink_secondary'))
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .justifyContent(FlexAlign.Center)
+      } else {
+        List({ space: Layout.S8 }) {
+          ForEach(this.checklistOf(view), (item: ChecklistItem) => {
+            ListItem() {
+              Row({ space: Layout.S12 }) {
+                Row({ space: Layout.S12 }) {
+                  SymbolGlyph(item.done ? $r('sys.symbol.checkmark_circle_fill') : $r('sys.symbol.circle'))
+                    .fontSize(20)
+                    .fontColor([item.done ? $r('app.color.accent_text') : $r('app.color.ink_secondary')])
+                  Text(item.text)
+                    .fontSize(15)
+                    .fontColor(item.done ? $r('app.color.ink_secondary') : $r('app.color.ink_primary'))
+                    .decoration({ type: item.done ? TextDecorationType.LineThrough : TextDecorationType.None })
+                    .layoutWeight(1)
+                    .maxLines(2)
+                    .textOverflow({ overflow: TextOverflow.Ellipsis })
+                }
+                .layoutWeight(1)
+                .constraintSize({ minHeight: 44 })
+                .alignItems(VerticalAlign.Center)
+                .onClick(() => {
+                  this.toggleChecklistItem(view, item.id);
+                })
+
+                Button({ type: ButtonType.Circle }) {
+                  SymbolGlyph($r('sys.symbol.trash'))
+                    .fontSize(16)
+                    .fontColor([$r('app.color.danger')])
+                }
+                .width(44)
+                .height(44)
+                .backgroundColor(Color.Transparent)
+                .accessibilityText('删除此项')
+                .onClick(() => {
+                  this.removeChecklistItem(view, item.id);
+                })
+              }
+              .width('100%')
+              .padding({ left: Layout.S16, right: Layout.S4, top: Layout.S4, bottom: Layout.S4 })
+              .borderRadius(Layout.R_CONTROL)
+              .backgroundColor($r('app.color.bg_card'))
+            }
+          }, (item: ChecklistItem) => `${item.id}_${item.done}_${item.text}`)
+        }
+        .width('100%')
+        .layoutWeight(1)
+        .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring)
+      }
+    }
+    .width('100%')
+    .layoutWeight(1)
+  }
+
   private shareWide(): boolean {
     return Layout.useSidebar(this.store.currentBreakpoint) && this.store.windowWidthVp >= 1100;
   }
 
   private shareSheetHeight(): number {
-    return Math.min(this.shareWide() ? 700 : 560, this.store.windowHeightVp - (this.shareWide() ? 60 : 120));
+    return Math.min(this.shareWide() ? 720 : 640, this.store.windowHeightVp - (this.shareWide() ? 50 : 80));
   }
 
-  /** 海报预览尺寸：高度受面板控制，宽度受屏幕控制（长条版式按宽度算）。 */
   private posterSize(): PosterFrame {
     const ratio: number = posterAspectRatio(this.posterLayout);
     const availWidth: number = this.shareWide()
       ? this.store.windowWidthVp * 0.42 : Math.min(this.store.windowWidthVp, 480) - 64;
-    let height: number = Math.max(200, this.shareSheetHeight() - (this.shareWide() ? 150 : 206) - this.store.safeBottomVp);
+    let height: number = Math.max(176, this.shareSheetHeight() - (this.shareWide() ? 150 : 300) - this.store.safeBottomVp);
     let width: number = height * ratio;
     if (width > availWidth) {
       width = availWidth;
@@ -428,11 +817,13 @@ export struct EventDetailPage {
     Stack() {
       PosterCanvasPreview({
         coverId: view.event.coverId,
-        caption: view.event.direction === 'up' ? '' : '距',
+        photoPath: view.event.coverId === 'photo' ? view.event.customBgPath : '',
+        caption: view.event.direction === 'up' ? '已' : '距',
         title: view.event.title,
         numberText: view.state === 'today' ? '今天' : view.numberText,
         unitText: view.state === 'today' ? '就是今天' : view.unitText,
         dateText: formatDisplayDate(view.occurrence) + (view.lunarText ? ` · ${view.lunarText}` : ''),
+        showDate: this.showPosterDate,
         signature: this.store.isPro ? this.showSignature : true,
         layout: this.posterLayout
       })
@@ -445,7 +836,7 @@ export struct EventDetailPage {
   }
 
   @Builder
-  shareControls(stacked: boolean) {
+  shareControls(view: EventView) {
     Segmented({
       options: ['竖版 9:16', '方图', '长条'],
       selected: this.posterLayout === 'portrait' ? 0 : (this.posterLayout === 'square' ? 1 : 2),
@@ -463,71 +854,100 @@ export struct EventDetailPage {
       }
     })
 
-    if (this.store.isPro) {
+    Column() {
       Row({ space: 12 }) {
-        Text('显示 App 署名')
-          .fontSize(15)
+        Text('显示目标日期')
+          .fontSize(14)
           .fontColor($r('app.color.ink_primary'))
           .layoutWeight(1)
-        Toggle({ type: ToggleType.Switch, isOn: this.showSignature })
+        Toggle({ type: ToggleType.Switch, isOn: this.showPosterDate })
           .selectedColor(this.store.palette.accent)
           .switchPointColor($r('app.color.bg_card'))
           .onChange((isOn: boolean) => {
-            this.showSignature = isOn;
+            this.showPosterDate = isOn;
           })
       }
       .width('100%')
-      .padding({ left: 16, right: 16, top: 8, bottom: 8 })
-      .backgroundColor($r('app.color.bg_card'))
-      .borderRadius(12)
-    } else {
-      Text('免费版海报带有「时光倒数」署名，Pro 可去掉')
+      .constraintSize({ minHeight: 44 })
+      .padding({ left: Layout.S16, right: Layout.S16, top: 4, bottom: 4 })
+
+      if (this.store.isPro) {
+        Divider().color($r('app.color.line')).strokeWidth(0.8).margin({ left: Layout.S16 })
+        Row({ space: 12 }) {
+          Text('显示 App 署名')
+            .fontSize(14)
+            .fontColor($r('app.color.ink_primary'))
+            .layoutWeight(1)
+          Toggle({ type: ToggleType.Switch, isOn: this.showSignature })
+            .selectedColor(this.store.palette.accent)
+            .switchPointColor($r('app.color.bg_card'))
+            .onChange((isOn: boolean) => {
+              this.showSignature = isOn;
+            })
+        }
+        .width('100%')
+        .constraintSize({ minHeight: 44 })
+        .padding({ left: Layout.S16, right: Layout.S16, top: 4, bottom: 4 })
+      }
+    }
+    .width('100%')
+    .backgroundColor($r('app.color.bg_card'))
+    .borderRadius(Layout.R_CONTROL)
+
+    if (!this.store.isPro) {
+      Text(`免费版海报带有「${AppConstants.APP_NAME}」署名，Pro 可去掉`)
         .fontSize(12)
         .fontColor($r('app.color.ink_secondary'))
         .width('100%')
         .textAlign(TextAlign.Center)
     }
 
-    if (stacked) {
-      PrimaryButton({
-        label: this.busy ? '请稍候…' : '保存到相册',
-        busy: this.busy,
-        onTap: () => {
-          this.savePoster();
-        }
-      })
-      GhostButton({
-        label: '分享',
-        onTap: () => {
-          this.sharePoster();
-        }
-      })
-    } else {
-      Row({ space: 12 }) {
-        Column() {
-          PrimaryButton({
-            label: this.busy ? '请稍候…' : '保存到相册',
-            busy: this.busy,
-            onTap: () => {
-              this.savePoster();
-            }
-          })
-        }
-        .layoutWeight(1)
-
-        Column() {
-          GhostButton({
-            label: '分享',
-            onTap: () => {
-              this.sharePoster();
-            }
-          })
-        }
-        .layoutWeight(0.8)
+    Row({ space: Layout.S12 }) {
+      Column() {
+        PrimaryButton({
+          label: this.busy ? '请稍候…' : '保存海报',
+          busy: this.busy,
+          onTap: () => {
+            this.savePoster();
+          }
+        })
       }
-      .width('100%')
-      .alignItems(VerticalAlign.Top)
+      .layoutWeight(1)
+
+      Column() {
+        GhostButton({
+          label: '分享海报',
+          onTap: () => {
+            this.sharePoster();
+          }
+        })
+      }
+      .layoutWeight(1)
     }
+    .width('100%')
+
+    Row({ space: Layout.S12 }) {
+      Column() {
+        GhostButton({
+          label: '复制分享口令',
+          onTap: () => {
+            this.copyShareCode(view);
+          }
+        })
+      }
+      .layoutWeight(1)
+
+      Column() {
+        GhostButton({
+          label: '导出日程 (.ics)',
+          onTap: () => {
+            this.exportSingleIcs(view);
+          }
+        })
+      }
+      .layoutWeight(1)
+    }
+    .width('100%')
   }
 
   @Builder
@@ -535,25 +955,32 @@ export struct EventDetailPage {
     if (this.shareWide()) {
       Row({ space: 24 }) {
         this.posterFrame(view)
-        Column({ space: 16 }) {
-          this.shareControls(true)
+        Scroll() {
+          Column({ space: Layout.S12 }) {
+            this.shareControls(view)
+          }
+          .width('100%')
+          .alignItems(HorizontalAlign.Center)
         }
         .layoutWeight(1)
-        .alignItems(HorizontalAlign.Center)
-        .justifyContent(FlexAlign.Center)
+        .scrollBar(BarState.Off)
       }
       .width('100%')
       .layoutWeight(1)
       .justifyContent(FlexAlign.Center)
       .padding({ left: 24, right: 24 })
     } else {
-      Column({ space: 16 }) {
-        this.posterFrame(view)
-        this.shareControls(false)
+      Scroll() {
+        Column({ space: Layout.S12 }) {
+          this.posterFrame(view)
+          this.shareControls(view)
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Center)
       }
       .width('100%')
       .layoutWeight(1)
-      .alignItems(HorizontalAlign.Center)
+      .scrollBar(BarState.Off)
     }
   }
 
@@ -577,7 +1004,7 @@ export struct EventDetailPage {
 
       Blank()
 
-      this.glassButton($r('sys.symbol.arrow_left_arrow_right'), '切到下一个日子', EventText.inkOf(view), () => {
+      this.glassButton($r('sys.symbol.arrow_left_arrow_right'), '切到下一个日子', view, () => {
         this.slide(1);
       })
     }
@@ -591,7 +1018,7 @@ export struct EventDetailPage {
 
   @Builder
   mainContent(view: EventView) {
-    Column({ space: 4 }) {
+    Column({ space: 6 }) {
       Text(EventText.heading(view))
         .fontSize(22)
         .fontWeight(FontWeight.Bold)
@@ -600,6 +1027,22 @@ export struct EventDetailPage {
         .textAlign(TextAlign.Center)
         .width('100%')
 
+      if (view.state === 'today') {
+        Row({ space: 6 }) {
+          SymbolGlyph($r('sys.symbol.star_fill'))
+            .fontSize(14)
+            .fontColor([EventText.inkOf(view)])
+          Text('就是今天 · 重要时刻')
+            .fontSize(13)
+            .fontWeight(FontWeight.Bold)
+            .fontColor(EventText.inkOf(view))
+        }
+        .padding({ left: Layout.S16, right: Layout.S16, top: 6, bottom: 6 })
+        .borderRadius(99)
+        .backgroundColor(EventText.isDarkInk(view) ? '#85FFFFFF' : '#33FFFFFF')
+        .margin({ top: 4, bottom: 2 })
+      }
+
       Row({ space: 4 }) {
         Text(this.numberTextOf(view))
           .fontSize(view.state === 'today' ? 64 : this.numberSize(this.numberTextOf(view)))
@@ -607,7 +1050,7 @@ export struct EventDetailPage {
           .fontColor(EventText.inkOf(view))
           .fontFeature('"tnum" on')
           .maxLines(1)
-          .minFontSize(40)
+          .minFontSize(36)
           .maxFontSize(view.state === 'today' ? 64 : this.numberSize(this.numberTextOf(view)))
         Row({ space: 4 }) {
           Text(this.unitTextOf(view))
@@ -620,17 +1063,18 @@ export struct EventDetailPage {
               .width(14)
               .height(14)
               .fillColor(EventText.inkOf(view))
-              .opacity(0.7)
+              .opacity(0.75)
               .draggable(false)
           }
         }
         .margin({ bottom: 12 })
         .alignItems(VerticalAlign.Center)
       }
+      .constraintSize({ minHeight: 48 })
       .alignItems(VerticalAlign.Bottom)
       .width('100%')
       .justifyContent(FlexAlign.Center)
-      .accessibilityText('切换单位')
+      .accessibilityText(view.state === 'today' ? '今天' : '点击切换时间单位')
       .onClick(() => {
         this.cycleUnit();
       })
@@ -640,7 +1084,7 @@ export struct EventDetailPage {
         .fontColor(EventText.inkOf(view))
         .textAlign(TextAlign.Center)
         .width('100%')
-        .margin({ top: 12 })
+        .margin({ top: 8 })
     }
     .width('100%')
     .layoutWeight(1)
@@ -651,8 +1095,9 @@ export struct EventDetailPage {
   @Builder
   missingBody() {
     Column({ space: 16 }) {
-      Text('🗂️')
-        .fontSize(64)
+      SymbolGlyph($r('sys.symbol.archivebox'))
+        .fontSize(48)
+        .fontColor([$r('app.color.ink_secondary')])
       Text('这个日子已经被删除了')
         .fontSize(16)
         .fontWeight(FontWeight.Medium)
@@ -677,10 +1122,10 @@ export struct EventDetailPage {
   @Builder
   detailBody(view: EventView) {
     Stack({ alignContent: Alignment.Top }) {
-      // 整屏封面；缓慢呼吸（8s 循环），系统开了「减弱动态效果」时静止
       Stack() {
         CoverSurface({
           coverId: view.event.coverId,
+          muted: view.state === 'past',
           tall: true,
           photoPath: view.event.coverId === 'photo' ? view.event.customBgPath : ''
         })
@@ -689,19 +1134,18 @@ export struct EventDetailPage {
           .height('100%')
           .backgroundColor('#14FFFFFF')
           .hitTestBehavior(HitTestMode.Transparent)
-          .opacity(this.breatheOn ? 1 : 0)
+          .opacity(this.breatheOn && view.state !== 'past' ? 1 : 0)
           .animation({ duration: 4000, curve: Curve.EaseInOut, iterations: 1 })
       }
       .width('100%')
       .height('100%')
 
-      // 底部压暗，保证信息条和操作区的小字可读
       Column()
         .width('100%')
         .height('46%')
         .linearGradient({
           angle: 180,
-          colors: [['#00000000', 0], [EventText.isDarkInk(view) ? '#1A000000' : '#40000000', 1]]
+          colors: [['#00000000', 0], [EventText.isDarkInk(view) ? '#14000000' : '#40000000', 1]]
         })
         .position({ x: 0, y: '54%' })
         .hitTestBehavior(HitTestMode.Transparent)
@@ -711,18 +1155,16 @@ export struct EventDetailPage {
 
         this.mainContent(view)
 
-        if (this.hasInfo(view)) {
-          this.infoBar(view)
-        }
+        this.infoBar(view)
 
         Row({ space: 16 }) {
-          this.actionButton($r('sys.symbol.square_and_pencil'), '编辑', EventText.inkOf(view), () => {
+          this.actionButton($r('sys.symbol.square_and_pencil'), '编辑', view, () => {
             this.openEdit();
           })
-          this.actionButton($r('sys.symbol.arrowshape_turn_up_right'), '分享', EventText.inkOf(view), () => {
+          this.actionButton($r('sys.symbol.arrowshape_turn_up_right'), '分享', view, () => {
             this.showShare = true;
           })
-          this.actionButton($r('sys.symbol.square_grid_2x2'), '加到桌面', EventText.inkOf(view), () => {
+          this.actionButton($r('sys.symbol.square_grid_2x2'), '加到桌面', view, () => {
             this.showGuide = true;
           })
         }
@@ -762,10 +1204,9 @@ export struct EventDetailPage {
           this.detailBody(this.current())
         }
 
-        // 面板挂在页面根上：手机盖住整屏，平板分栏时盖住右侧详情栏
         BottomSheet({
           show: this.showShare,
-          title: '分享海报',
+          title: '分享与导出',
           panelHeight: this.shareSheetHeight(),
           bottomInset: Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp,
           onClose: () => {
@@ -773,6 +1214,34 @@ export struct EventDetailPage {
           }
         }) {
           this.shareSheet(this.current())
+        }
+
+        BottomSheet({
+          show: this.showMilestones,
+          title: this.current().state === 'future' ? '倒数节点与里程碑' : '纪念里程碑',
+          panelHeight: Math.min(540, this.store.windowHeightVp - 100),
+          bottomInset: Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp,
+          floating: Layout.useSidebar(this.store.currentBreakpoint),
+          maxWidth: 560,
+          onClose: () => {
+            this.showMilestones = false;
+          }
+        }) {
+          this.milestoneSheet(this.current())
+        }
+
+        BottomSheet({
+          show: this.showChecklist,
+          title: '准备清单',
+          panelHeight: Math.min(520, this.store.windowHeightVp - 100),
+          bottomInset: Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp,
+          floating: Layout.useSidebar(this.store.currentBreakpoint),
+          maxWidth: 560,
+          onClose: () => {
+            this.showChecklist = false;
+          }
+        }) {
+          this.checklistSheet(this.current())
         }
 
         BottomSheet({
@@ -798,32 +1267,27 @@ export struct EventDetailPage {
       .backgroundColor($r('app.color.bg_primary'))
     }
     .hideTitleBar(true)
-    .backgroundColor($r('app.color.bg_primary'))
     .onReady((ctx: NavDestinationContext) => {
       this.pathStack = ctx.pathStack;
     })
-    // 推入编辑页 / 返回首页时把状态栏还给页面底色，回到详情再按封面重新上色
     .onShown(() => {
-      if (!Layout.useSidebar(this.store.currentBreakpoint)) {
-        const view: EventView = this.current();
-        ThemeManager.setImmersive(true, !EventText.isDarkInk(view), this.statusBarColor(view));
+      if (!this.missing() && !Layout.useSidebar(this.store.currentBreakpoint)) {
+        ThemeManager.setImmersive(true, !EventText.isDarkInk(this.current()), this.statusBarColor(this.current()));
       }
     })
     .onHidden(() => {
       ThemeManager.setImmersive(false, false);
     })
     .onBackPressed(() => {
-      // 面板开着时先关面板，而不是退出页面
-      if (this.showShare) {
+      if (this.showShare || this.showMilestones || this.showChecklist || this.showGuide) {
         this.showShare = false;
-        return true;
-      }
-      if (this.showGuide) {
+        this.showMilestones = false;
+        this.showChecklist = false;
         this.showGuide = false;
         return true;
       }
       return false;
     })
+    .backgroundColor($r('app.color.bg_primary'))
   }
-
 }

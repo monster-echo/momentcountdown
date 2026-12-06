@@ -10,9 +10,15 @@ import { CardSkin, CoverSpec, DecoSpec, coverById } from '../model/Covers';
 
 export const COVER_INK_LIGHT: string = '#FFFFFF';
 export const COVER_INK_DARK: string = '#3A2A1E';
+export const COVER_INK_MUTED: string = '#2B231D';
+export const COVER_MUTED_TOP: string = '#DED8D0';
+export const COVER_MUTED_BOTTOM: string = '#C9C1B8';
 
-/** 封面上的文字颜色（浅色封面用深色字，见设计规范 §2.1.1）。 */
-export function coverInk(coverId: string): string {
+/** 封面上的文字颜色（浅色封面用深色字，已过期封面固定深褐墨色保证 ≥ 7:1 对比度）。 */
+export function coverInk(coverId: string, muted: boolean = false): string {
+  if (muted) {
+    return COVER_INK_MUTED;
+  }
   return coverById(coverId).fg === 'dark' ? COVER_INK_DARK : COVER_INK_LIGHT;
 }
 
@@ -570,8 +576,8 @@ export class CoverPainter {
     const spec: CoverSpec = coverById(coverId);
     const min: number = Math.min(w, h);
     ctx.clearRect(0, 0, w, h);
-    const c0: string = options.muted ? '#CFC9C1' : spec.colors[0];
-    const c1: string = options.muted ? '#A39C94' : spec.colors[1];
+    const c0: string = options.muted ? COVER_MUTED_TOP : spec.colors[0];
+    const c1: string = options.muted ? COVER_MUTED_BOTTOM : spec.colors[1];
     const bg: CanvasGradient = ctx.createLinearGradient(0, 0, w, h);
     bg.addColorStop(0, c0);
     bg.addColorStop(1, c1);
@@ -611,9 +617,15 @@ export class CoverPainter {
       ctx.restore();
     }
     if (options.legible && spec.fg === 'light') {
+      const topShade: CanvasGradient = ctx.createLinearGradient(0, 0, 0, h * 0.36);
+      topShade.addColorStop(0, 'rgba(0,0,0,0.22)');
+      topShade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = topShade;
+      ctx.fillRect(0, 0, w, h * 0.36);
+
       const shade: CanvasGradient = ctx.createLinearGradient(0, h * 0.3, 0, h);
       shade.addColorStop(0, 'rgba(0,0,0,0)');
-      shade.addColorStop(1, 'rgba(0,0,0,0.25)');
+      shade.addColorStop(1, 'rgba(0,0,0,0.28)');
       ctx.fillStyle = shade;
       ctx.fillRect(0, h * 0.3, w, h * 0.7);
     }

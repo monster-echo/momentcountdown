@@ -1,8 +1,9 @@
 import { common } from '@kit.AbilityKit';
+import { AppConstants } from '../common/Constants';
 import { Layout } from '../common/Layout';
 import { AppStore } from '../data/AppStore';
 import { IapCatalog, IapService } from '../services/IapService';
-import { BackButton, GroupCard, PrimaryButton, RowDivider, toast } from '../components/Ui';
+import { BackButton, GhostButton, GroupCard, PrimaryButton, RowDivider, toast } from '../components/Ui';
 
 interface Perk {
   symbol: Resource;
@@ -17,15 +18,15 @@ const PERKS: Perk[] = [
   { symbol: $r('sys.symbol.gift'), title: '未来新增皮肤免费获得' }
 ];
 
-
 /**
- * Pro 购买页（P8，统一模板）：顶部插画区 → 权益 → 免费 / Pro 对比 → 价格与按钮 → 恢复购买 → 脚注。
- * 价格只在从应用市场查到时才显示，避免把本地占位价当成真实售价。
+ * Pro 购买页（P8，统一模板）：深暖红棕渐变顶卡（对比度 ≥ 5.45:1）→ 权益 → 价格与按钮 → 恢复购买。
+ * 价格只在从应用市场查到真实 localPrice 时才显示；进入页面自动静默检查历史已购。
  */
 @ComponentV2
 export struct ProStorePage {
   @Local store: AppStore = AppStore.getInstance();
-  @Local catalog: IapCatalog = { product: IapService.localProduct(), fromStore: false };
+  @Local catalog: IapCatalog = { product: IapService.localProduct(), fromStore: false, available: false, error: '' };
+  @Local loading: boolean = false;
   @Local busy: boolean = false;
   @Local statusMsg: string = '';
   @Local iapSupported: boolean = IapService.isSupported();
@@ -36,13 +37,37 @@ export struct ProStorePage {
   }
 
   aboutToAppear(): void {
-    if (!IapService.isSupported()) {
+    this.loadCatalog();
+  }
+
+  private async loadCatalog(): Promise<void> {
+    this.iapSupported = IapService.isSupported();
+    if (!this.iapSupported) {
       return;
     }
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
-    IapService.queryProduct(ctx).then((catalog: IapCatalog) => {
+    this.loading = true;
+    this.statusMsg = '';
+    try {
+      const catalog: IapCatalog = await IapService.queryProduct(ctx);
       this.catalog = catalog;
-    }).catch(() => {});
+      if (!this.store.isPro && this.iapSupported) {
+        const silentRestore = await IapService.restorePurchases(ctx);
+        if (silentRestore.success) {
+          await this.store.setPro(true);
+          this.statusMsg = silentRestore.message;
+          this.loading = false;
+          return;
+        }
+      }
+      if (!catalog.available && catalog.error) {
+        this.statusMsg = catalog.error;
+      }
+    } catch (_e) {
+      this.statusMsg = '商品信息加载失败，请重试';
+    } finally {
+      this.loading = false;
+    }
   }
 
   private buyLabel(): string {
@@ -52,6 +77,12 @@ export struct ProStorePage {
     if (this.store.isPro) {
       return '已解锁';
     }
+    if (this.loading) {
+      return '加载中…';
+    }
+    if (!this.iapSupported) {
+      return '暂不可用';
+    }
     return '立即解锁';
   }
 
@@ -59,16 +90,15 @@ export struct ProStorePage {
     if (this.store.isPro) {
       return 'Pro 已解锁';
     }
-    // 没查到应用市场真实价格就不显示价格，按钮只留动作
     return this.catalog.fromStore ? this.catalog.product.priceText : '';
   }
 
-
   private buy(): void {
-    if (this.busy || this.store.isPro) {
+    if (this.busy || this.store.isPro || this.loading) {
       return;
     }
     if (!this.iapSupported) {
+      this.statusMsg = '当前设备不支持应用内购买';
       return;
     }
     const ctx = this.getUIContext().getHostContext() as common.UIAbilityContext;
@@ -79,6 +109,8 @@ export struct ProStorePage {
       if (result.success) {
         this.store.setPro(true).catch(() => {});
         toast(this.getUIContext(), result.message);
+      } else if (result.alreadyOwned) {
+        this.restore();
       }
     }).catch(() => {
       this.busy = false;
@@ -100,6 +132,7 @@ export struct ProStorePage {
       this.statusMsg = result.message;
       if (result.success) {
         this.store.setPro(true).catch(() => {});
+        toast(this.getUIContext(), result.message);
       }
     }).catch(() => {
       this.busy = false;
@@ -164,14 +197,14 @@ export struct ProStorePage {
       Column()
         .width('100%')
         .height('100%')
-        .linearGradient({ angle: 150, colors: [['#FFB38A', 0], ['#FF7A45', 0.58], ['#E05A2B', 1]] })
+        .linearGradient({ angle: 150, colors: [['#B84318', 0], ['#9E3510', 0.58], ['#7D2709', 1]] })
       Column()
-        .width(170)
-        .height(170)
-        .borderRadius(85)
-        .backgroundColor('#26FFFFFF')
+        .width(160)
+        .height(160)
+        .borderRadius(80)
+        .backgroundColor('#14FFFFFF')
         .position({ x: '100%', y: 0 })
-        .markAnchor({ x: 96, y: -48 })
+        .markAnchor({ x: 90, y: -48 })
 
       Row({ space: Layout.S12 }) {
         Image($r('app.media.app_icon'))
@@ -180,12 +213,12 @@ export struct ProStorePage {
           .borderRadius(14)
           .draggable(false)
         Column({ space: 4 }) {
-          Text('时光倒数 Pro')
+          Text(`${AppConstants.APP_NAME} Pro`)
             .fontSize(22)
             .fontWeight(FontWeight.Bold)
             .fontColor($r('app.color.cover_ink_light'))
             .maxLines(1)
-          Text('全部封面 · 照片封面 · 卡片皮肤')
+          Text('一次买断 · 永久使用')
             .fontSize(12)
             .fontColor($r('app.color.cover_ink_light'))
             .maxLines(2)
@@ -235,7 +268,7 @@ export struct ProStorePage {
             .fontColor(this.store.isPro ? this.store.palette.text : $r('app.color.ink_primary'))
             .fontFeature('"tnum" on')
         }
-        Text(this.store.isPro ? '永久可用' : '一次买断')
+        Text(this.store.isPro ? '永久可用' : '一次买断 · 永久使用')
           .fontSize(12)
           .fontColor($r('app.color.ink_secondary'))
       }
@@ -247,7 +280,7 @@ export struct ProStorePage {
           label: this.buyLabel(),
           busy: this.busy,
           gold: true,
-          isEnabled: !this.store.isPro && this.iapSupported,
+          isEnabled: !this.store.isPro && this.iapSupported && !this.loading,
           onTap: () => {
             this.buy();
           }
@@ -277,6 +310,14 @@ export struct ProStorePage {
           Column({ space: Layout.S24 }) {
             this.heroCard()
             this.benefits()
+            if (this.iapSupported && !this.store.isPro && !this.catalog.available && !this.loading) {
+              GhostButton({
+                label: '重新加载商品',
+                onTap: () => {
+                  this.loadCatalog();
+                }
+              })
+            }
             if (this.statusMsg !== '') {
               Text(this.statusMsg)
                 .fontSize(12)

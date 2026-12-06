@@ -105,8 +105,9 @@ export struct WidgetGuideSheet {
           numberText: this.payloadFor(3).numberText, unitText: this.payloadFor(3).unitText,
           dateText: this.payloadFor(3).dateText, subText: this.payloadFor(3).subText, coverId: this.payloadFor(3).coverId,
           muted: this.payloadFor(3).muted, eventId: '', hasSecond: this.payloadFor(3).hasSecond,
-          title2: this.payloadFor(3).title2, number2: this.payloadFor(3).number2, date2: this.payloadFor(3).date2,
-          sub2: this.payloadFor(3).sub2, eventId2: '', muted2: this.payloadFor(3).muted2,
+          caption2: this.payloadFor(3).caption2, title2: this.payloadFor(3).title2,
+          number2: this.payloadFor(3).number2, unit2: this.payloadFor(3).unit2,
+          date2: this.payloadFor(3).date2, sub2: this.payloadFor(3).sub2, eventId2: '', muted2: this.payloadFor(3).muted2,
           skinKind: this.payloadFor(3).skinKind, skinCoverId: this.payloadFor(3).skinCoverId,
           skinColorA: this.payloadFor(3).skinColorA, skinColorB: this.payloadFor(3).skinColorB,
           skinInk: this.payloadFor(3).skinInk, interactive: false

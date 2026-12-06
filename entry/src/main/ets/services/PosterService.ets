@@ -6,20 +6,33 @@ import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor } from '@kit.ArkData';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { LengthMetricsUnit } from '@kit.ArkUI';
-import { COVER_INK_DARK, CoverDrawOptions, CoverPainter, coverInk } from '../components/CoverPainter';
+import { AppConstants } from '../common/Constants';
+import { COVER_INK_DARK, CoverPainter, coverInk } from '../components/CoverPainter';
 
 const TAG: string = 'MomentPoster';
 
 export type PosterLayout = 'portrait' | 'square' | 'strip';
 
+export interface LoadedPosterPhoto {
+  pixelMap: image.PixelMap;
+  width: number;
+  height: number;
+}
+
 export interface PosterInput {
-  /** 「距离」；正数日留空 */
+  /** 「距」或「已」；正数日可选 */
   caption: string;
   title: string;
   numberText: string;
   unitText: string;
   dateText: string;
+  /** 是否在海报上绘制目标日期（默认 true） */
+  showDate?: boolean;
   coverId: string;
+  /** 自定义相册封面沙箱路径 */
+  photoPath?: string;
+  /** 已预解码的照片位图（用于预览 Canvas 同步绘制） */
+  loadedPhoto?: LoadedPosterPhoto | null;
   /** 免费版常显，Pro 可关 */
   signature: boolean;
   layout: PosterLayout;
@@ -31,15 +44,11 @@ interface PosterSize {
   height: number;
 }
 
-/** 三种版式的像素尺寸：竖版 9:16、方图 1:1、长条 5:2 */
 const POSTER_SIZES: PosterSize[] = [
   { layout: 'portrait', width: 1080, height: 1920 },
   { layout: 'square', width: 1080, height: 1080 },
   { layout: 'strip', width: 1500, height: 600 }
 ];
-
-/** 全 App 署名，和设计稿一致 */
-const SIGNATURE: string = '时光倒数';
 
 export function posterAspectRatio(layout: PosterLayout): number {
   for (const size of POSTER_SIZES) {
@@ -55,15 +64,10 @@ interface HeadingFit {
   size: number;
 }
 
-/**
- * 字体规格。fontScale 用来抵消系统 Canvas 的一个坑：font 字符串里的 px 永远是物理像素，
- * 跟画布单位无关。离屏画布（PX 单位）传 1；页面上的 vp 画布要传屏幕密度，文字才和图形等比。
- */
 function fontSpec(weight: string, size: number, fontScale: number): string {
   return `${weight} ${Math.max(8, Math.round(size * fontScale))}px sans-serif`;
 }
 
-/** 标题过长：先把字号缩到下限，还放不下就截断加省略号，保证永远一行放得下。 */
 function fitHeading(ctx: CanvasRenderer, text: string, size: number, maxWidth: number, fontScale: number): HeadingFit {
   const minSize: number = Math.round(size * 0.62);
   let fontSize: number = size;
@@ -89,9 +93,45 @@ function fitHeading(ctx: CanvasRenderer, text: string, size: number, maxWidth: n
 
 /**
  * 分享海报：离屏 Canvas 画好导出 PNG，预览、保存到相册、系统分享共用同一张图。
- * 封面直接复用 CoverPainter，所以海报和 App 里看到的是同一套画法。
+ * 支持内置矢量封面与用户自定义相册照片封面（居中裁切铺满 + 可读渐变压暗）。
  */
 export class PosterService {
+  static async loadPhoto(photoPath: string | undefined): Promise<LoadedPosterPhoto | null> {
+    if (!photoPath) {
+      return null;
+    }
+    let fd: number = -1;
+    let source: image.ImageSource | null = null;
+    try {
+      if (!fs.accessSync(photoPath)) {
+        return null;
+      }
+      fd = fs.openSync(photoPath, fs.OpenMode.READ_ONLY).fd;
+      source = image.createImageSource(fd);
+      const info: image.ImageInfo = await source.getImageInfo();
+      const pm: image.PixelMap = await source.createPixelMap();
+      return {
+        pixelMap: pm,
+        width: Math.max(1, info.size.width),
+        height: Math.max(1, info.size.height)
+      };
+    } catch (e) {
+      hilog.warn(0x0001, TAG, 'loadPhoto failed: %{public}s', JSON.stringify(e));
+      return null;
+    } finally {
+      if (source) {
+        source.release().catch(() => {});
+      }
+      if (fd >= 0) {
+        try {
+          fs.closeSync(fd);
+        } catch (_e) {
+          // ignore
+        }
+      }
+    }
+  }
+
   static render(input: PosterInput): image.PixelMap | null {
     let size: PosterSize = POSTER_SIZES[0];
     for (const candidate of POSTER_SIZES) {
@@ -111,30 +151,58 @@ export class PosterService {
     }
   }
 
-  private static paint(ctx: CanvasRenderer, w: number, h: number, input: PosterInput, fontScale: number): void {
-    CoverPainter.draw(ctx, w, h, input.coverId, { muted: false, tall: false, legible: true });
-    // 整体轻压暗，保证大数字在任何封面上都清楚
-    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+  private static drawPhotoCover(ctx: CanvasRenderer, w: number, h: number, photo: LoadedPosterPhoto): void {
+    const scale: number = Math.max(w / photo.width, h / photo.height);
+    const dw: number = photo.width * scale;
+    const dh: number = photo.height * scale;
+    const dx: number = (w - dw) / 2;
+    const dy: number = (h - dh) / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    ctx.drawImage(photo.pixelMap, dx, dy, dw, dh);
+    ctx.restore();
+
+    const scrim: CanvasGradient = ctx.createLinearGradient(0, 0, 0, h);
+    scrim.addColorStop(0, 'rgba(0,0,0,0.32)');
+    scrim.addColorStop(0.45, 'rgba(0,0,0,0.22)');
+    scrim.addColorStop(1, 'rgba(0,0,0,0.52)');
+    ctx.fillStyle = scrim;
     ctx.fillRect(0, 0, w, h);
-    const darkInk: boolean = coverInk(input.coverId) === COVER_INK_DARK;
+  }
+
+  private static paint(ctx: CanvasRenderer, w: number, h: number, input: PosterInput, fontScale: number): void {
+    const hasCustomPhoto: boolean = input.coverId === 'photo' && input.loadedPhoto != null;
+    if (hasCustomPhoto && input.loadedPhoto) {
+      PosterService.drawPhotoCover(ctx, w, h, input.loadedPhoto);
+    } else {
+      CoverPainter.draw(ctx, w, h, input.coverId, { muted: false, tall: false, legible: true });
+      ctx.fillStyle = 'rgba(0,0,0,0.10)';
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const darkInk: boolean = !hasCustomPhoto && coverInk(input.coverId, false) === COVER_INK_DARK;
     const ink: string = darkInk ? COVER_INK_DARK : '#FFFFFF';
-    const inkSoft: string = darkInk ? 'rgba(58,42,30,0.80)' : 'rgba(255,255,255,0.88)';
+    const inkSoft: string = darkInk ? 'rgba(58,42,30,0.82)' : 'rgba(255,255,255,0.90)';
     const heading: string = `${input.caption} ${input.title}`.trim();
+    const showDate: boolean = input.showDate !== false && input.dateText !== '';
     const side: number = Math.round(w * 0.078);
     ctx.textBaseline = 'alphabetic';
     const digits: number = input.numberText.length;
     const shrink: number = digits >= 5 ? 0.7 : (digits >= 4 ? 0.84 : 1);
 
     if (input.layout === 'strip') {
-      // 长条：文字靠左、大数字靠右，适合发微博 / 朋友圈配图说明
       const fitted: HeadingFit = fitHeading(ctx, heading, 60, w - side * 2 - 420, fontScale);
       ctx.textAlign = 'left';
       ctx.fillStyle = ink;
       ctx.font = fontSpec('bold', fitted.size, fontScale);
-      ctx.fillText(fitted.text, side, 236);
-      ctx.font = fontSpec('500', 42, fontScale);
-      ctx.fillStyle = inkSoft;
-      ctx.fillText(input.dateText, side, 300);
+      ctx.fillText(fitted.text, side, showDate ? 236 : 268);
+      if (showDate) {
+        ctx.font = fontSpec('500', 42, fontScale);
+        ctx.fillStyle = inkSoft;
+        ctx.fillText(input.dateText, side, 300);
+      }
 
       const numberSize: number = Math.round(250 * shrink);
       const unitSize: number = Math.round(66 * shrink);
@@ -157,7 +225,7 @@ export class PosterService {
         ctx.textAlign = 'left';
         ctx.font = fontSpec('600', 36, fontScale);
         ctx.fillStyle = inkSoft;
-        ctx.fillText(SIGNATURE, side, h - 48);
+        ctx.fillText(AppConstants.APP_NAME, side, h - 48);
       }
       return;
     }
@@ -194,20 +262,19 @@ export class PosterService {
     }
 
     ctx.textAlign = 'center';
-    ctx.font = fontSpec('500', Math.round((square ? 46 : 54) * unit), fontScale);
-    ctx.fillStyle = inkSoft;
-    ctx.fillText(input.dateText, center, dateY);
+    if (showDate) {
+      ctx.font = fontSpec('500', Math.round((square ? 46 : 54) * unit), fontScale);
+      ctx.fillStyle = inkSoft;
+      ctx.fillText(input.dateText, center, dateY);
+    }
 
     if (input.signature) {
+      ctx.fillStyle = inkSoft;
       ctx.font = fontSpec('600', Math.round((square ? 32 : 38) * unit), fontScale);
-      ctx.fillText(SIGNATURE, center, square ? 1012 : 1812);
+      ctx.fillText(AppConstants.APP_NAME, center, square ? 1012 : 1812);
     }
   }
 
-  /**
-   * 在页面上的一块 Canvas 里按比例画出同一张海报（分享面板的实时预览，所见即所得）。
-   * 画布单位是 vp：先按比例缩放上下文，再复用海报的像素坐标绘制。
-   */
   static paintPreview(ctx: CanvasRenderer, widthVp: number, heightVp: number, input: PosterInput,
     density: number): void {
     if (widthVp <= 0 || heightVp <= 0) {
@@ -223,25 +290,48 @@ export class PosterService {
     ctx.save();
     ctx.clearRect(0, 0, widthVp, heightVp);
     ctx.scale(scale, scale);
-    // 字体按物理像素计：乘上密度后，文字和图形在 vp 画布上才是同一个比例
     PosterService.paint(ctx, size.width, size.height, input, density);
     ctx.restore();
   }
 
-  /** 渲染成 PNG 文件：预览、保存到相册、系统分享共用。失败返回空串。 */
+  /** 渲染成 PNG 文件（若为自定义照片封面则先解码照片再绘制）。失败返回空串。 */
   static async renderToFile(context: common.Context, input: PosterInput, name: string): Promise<string> {
-    const pixelMap: image.PixelMap | null = PosterService.render(input);
+    let loaded: LoadedPosterPhoto | null = input.loadedPhoto ?? null;
+    let ownsLoaded: boolean = false;
+    if (!loaded && input.coverId === 'photo' && input.photoPath) {
+      loaded = await PosterService.loadPhoto(input.photoPath);
+      ownsLoaded = loaded !== null;
+    }
+    const renderInput: PosterInput = {
+      caption: input.caption,
+      title: input.title,
+      numberText: input.numberText,
+      unitText: input.unitText,
+      dateText: input.dateText,
+      showDate: input.showDate,
+      coverId: input.coverId,
+      photoPath: input.photoPath,
+      loadedPhoto: loaded,
+      signature: input.signature,
+      layout: input.layout
+    };
+    const pixelMap: image.PixelMap | null = PosterService.render(renderInput);
     if (!pixelMap) {
+      if (ownsLoaded && loaded) {
+        loaded.pixelMap.release().catch(() => {});
+      }
       return '';
     }
     try {
       return await PosterService.toFile(context, pixelMap, name);
     } finally {
       pixelMap.release().catch(() => {});
+      if (ownsLoaded && loaded) {
+        loaded.pixelMap.release().catch(() => {});
+      }
     }
   }
 
-  /** 导出 PNG 到缓存目录，返回沙箱绝对路径；失败返回空串。 */
   static async toFile(context: common.Context, pixelMap: image.PixelMap, name: string): Promise<string> {
     let packer: image.ImagePacker | null = null;
     try {
@@ -263,10 +353,6 @@ export class PosterService {
     }
   }
 
-  /**
-   * 保存到相册。走系统「保存图片」确认框，不需要申请相册权限；
-   * 用户在弹窗里取消时返回 false。
-   */
   static async saveToAlbum(context: common.UIAbilityContext, path: string, title: string): Promise<boolean> {
     try {
       const helper = photoAccessHelper.getPhotoAccessHelper(context);
@@ -287,7 +373,6 @@ export class PosterService {
     }
   }
 
-  /** 调起系统分享面板（分享的是图片文件，不是链接）。 */
   static async share(context: common.UIAbilityContext, path: string, title: string): Promise<boolean> {
     try {
       const data = new systemShare.SharedData({

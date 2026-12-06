@@ -316,8 +316,8 @@ export struct SkinsView {
         CardFace1x2({
           hasData: this.payloadFor(skin.id, 1).hasData, title: this.payloadFor(skin.id, 1).title,
           numberText: this.payloadFor(skin.id, 1).numberText, unitText: this.payloadFor(skin.id, 1).unitText,
-          emoji: this.payloadFor(skin.id, 1).emoji, accentHex: this.payloadFor(skin.id, 1).accentHex,
-          eventId: '', interactive: false
+          emoji: this.payloadFor(skin.id, 1).emoji, categoryId: this.payloadFor(skin.id, 1).categoryId,
+          accentHex: this.payloadFor(skin.id, 1).accentHex, eventId: '', interactive: false
         })
           .width('100%')
           .height(48)
@@ -327,7 +327,8 @@ export struct SkinsView {
           unitText: this.payloadFor(skin.id, 3).unitText, dateText: this.payloadFor(skin.id, 3).dateText,
           subText: this.payloadFor(skin.id, 3).subText, coverId: this.payloadFor(skin.id, 3).coverId,
           muted: this.payloadFor(skin.id, 3).muted, eventId: '', hasSecond: this.payloadFor(skin.id, 3).hasSecond,
-          title2: this.payloadFor(skin.id, 3).title2, number2: this.payloadFor(skin.id, 3).number2,
+          caption2: this.payloadFor(skin.id, 3).caption2, title2: this.payloadFor(skin.id, 3).title2,
+          number2: this.payloadFor(skin.id, 3).number2, unit2: this.payloadFor(skin.id, 3).unit2,
           date2: this.payloadFor(skin.id, 3).date2, sub2: this.payloadFor(skin.id, 3).sub2, eventId2: '',
           muted2: this.payloadFor(skin.id, 3).muted2, skinKind: this.payloadFor(skin.id, 3).skinKind,
           skinCoverId: this.payloadFor(skin.id, 3).skinCoverId, skinColorA: this.payloadFor(skin.id, 3).skinColorA,

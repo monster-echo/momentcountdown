@@ -15,6 +15,38 @@
           }
         }
       ]
+    },
+    {
+      "shortcutId": "dateTools",
+      "label": "$string:shortcut_tools",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "tech.zhongbei.momentcountdown",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "menuCode": "tools"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "skinsGallery",
+      "label": "$string:shortcut_skins",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "tech.zhongbei.momentcountdown",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "menuCode": "skins"
+          }
+        }
+      ]
     }
   ]
 }

@@ -6,6 +6,7 @@ import { AppConstants } from '../common/Constants';
 import { AppSettings, CardBinding, CountdownEvent, EventView } from '../common/Types';
 import { compareEvents, computeView, formatShortDate, todayLocal } from '../model/DateCalc';
 import { SolarDate } from '../model/LunarCalendar';
+import { COVER_INK_DARK, COVER_INK_LIGHT, COVER_INK_MUTED } from '../components/CoverPainter';
 import { cardSkinById, coverById, emojiOfCategory } from '../model/Covers';
 import { defaultSettings, EventDatabase } from '../data/EventDatabase';
 
@@ -27,13 +28,17 @@ export interface CardPayload {
   ink: string;
   muted: boolean;
   isToday: boolean;
-  /** 1×2 卡的数字色，按分类取 */
+  /** 1×2 卡分类标识，卡片侧按资源色表解析深浅色 */
+  categoryId: string;
+  /** 1×2 卡的数字色，兼容旧快照 */
   accentHex: string;
   emoji: string;
   eventId: string;
   hasSecond: boolean;
+  caption2: string;
   title2: string;
   number2: string;
+  unit2: string;
   date2: string;
   sub2: string;
   eventId2: string;
@@ -76,16 +81,24 @@ function categoryColor(categoryId: string): string {
 export function emptyPayload(): CardPayload {
   const payload: CardPayload = {
     loading: true, hasData: false, title: '', caption: '', numberText: '', unitText: '', dateText: '', subText: '',
-    coverId: 'b_exam_night', ink: '#FFFFFF', muted: false, isToday: false, accentHex: '#4361EE', emoji: '', eventId: '',
-    hasSecond: false, title2: '', number2: '', date2: '', sub2: '', eventId2: '', muted2: false,
+    coverId: 'b_exam_night', ink: COVER_INK_LIGHT, muted: false, isToday: false, categoryId: 'exam',
+    accentHex: '#3651D4', emoji: '', eventId: '',
+    hasSecond: false, caption2: '', title2: '', number2: '', unit2: '', date2: '', sub2: '', eventId2: '', muted2: false,
     skinId: 'skin_cover', skinKind: 'cover', skinCoverId: '', skinColorA: '#FFFFFF', skinColorB: '#FFFFFF',
-    skinInk: '#FFFFFF'
+    skinInk: COVER_INK_LIGHT
   };
   return payload;
 }
 
-function inkOf(coverId: string): string {
-  return coverById(coverId).fg === 'dark' ? '#3A2A1E' : '#FFFFFF';
+function inkOf(coverId: string, muted: boolean = false): string {
+  if (muted) {
+    return COVER_INK_MUTED;
+  }
+  return coverById(coverId).fg === 'dark' ? COVER_INK_DARK : COVER_INK_LIGHT;
+}
+
+function prefixOfView(view: EventView): string {
+  return view.state === 'up' ? '已' : '距';
 }
 
 function subLine(view: EventView): string {
@@ -198,15 +211,16 @@ export class CardService {
     if (primary) {
       const event: CountdownEvent = primary.event;
       payload.title = event.title;
-      payload.caption = event.direction === 'up' ? '' : '距';
+      payload.caption = prefixOfView(primary);
       payload.numberText = primary.numberText;
       payload.unitText = primary.state === 'today' ? '' : primary.unitText;
       payload.dateText = formatShortDate(primary.occurrence);
       payload.subText = subLine(primary);
       payload.coverId = event.coverId;
-      payload.ink = inkOf(event.coverId);
       payload.muted = primary.state === 'past';
+      payload.ink = inkOf(event.coverId, payload.muted);
       payload.isToday = primary.state === 'today';
+      payload.categoryId = event.categoryId;
       payload.accentHex = categoryColor(event.categoryId);
       payload.emoji = emojiOfCategory(event.categoryId, '');
       payload.eventId = event.id;
@@ -216,8 +230,10 @@ export class CardService {
     }
     if (secondary) {
       payload.hasSecond = true;
+      payload.caption2 = prefixOfView(secondary);
       payload.title2 = secondary.event.title;
       payload.number2 = secondary.numberText;
+      payload.unit2 = secondary.state === 'today' ? '' : secondary.unitText;
       payload.date2 = formatShortDate(secondary.occurrence);
       payload.sub2 = subLine(secondary);
       payload.eventId2 = secondary.event.id;
@@ -233,9 +249,10 @@ export class CardService {
     payload.skinCoverId = skin.coverId;
     payload.skinColorA = skin.colors.length > 0 ? skin.colors[0] : '';
     payload.skinColorB = skin.colors.length > 1 ? skin.colors[1] : '';
-    // 「跟随封面」时文字色跟着事件封面走，否则按皮肤声明
-    payload.skinInk = skin.kind === 'cover' ? inkOf(skin.coverId !== '' ? skin.coverId : payload.coverId)
-      : (skin.fg === 'dark' ? '#3A2A1E' : '#FFFFFF');
+    // 「跟随封面」时文字色跟着事件封面（及过期灰阶态）走，否则按皮肤声明
+    payload.skinInk = skin.kind === 'cover'
+      ? inkOf(skin.coverId !== '' ? skin.coverId : payload.coverId, payload.muted && skin.coverId === '')
+      : (skin.fg === 'dark' ? COVER_INK_DARK : COVER_INK_LIGHT);
     return payload;
   }
 
@@ -394,9 +411,19 @@ export class CardService {
       payload.ink = parsed.ink || '#FFFFFF';
       payload.muted = parsed.muted === true;
       payload.isToday = parsed.isToday === true;
-      payload.accentHex = parsed.accentHex || '#4361EE';
+      payload.categoryId = parsed.categoryId || 'exam';
+      payload.accentHex = parsed.accentHex || '#3651D4';
       payload.emoji = parsed.emoji || '';
       payload.eventId = parsed.eventId || '';
+      payload.hasSecond = parsed.hasSecond === true;
+      payload.caption2 = parsed.caption2 || '';
+      payload.title2 = parsed.title2 || '';
+      payload.number2 = parsed.number2 || '';
+      payload.unit2 = parsed.unit2 || '';
+      payload.date2 = parsed.date2 || '';
+      payload.sub2 = parsed.sub2 || '';
+      payload.eventId2 = parsed.eventId2 || '';
+      payload.muted2 = parsed.muted2 === true;
       payload.skinId = parsed.skinId || 'skin_cover';
       payload.skinKind = parsed.skinKind || 'cover';
       payload.skinCoverId = parsed.skinCoverId || '';

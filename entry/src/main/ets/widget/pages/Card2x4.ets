@@ -17,8 +17,10 @@ struct Card2x4 {
   @LocalStorageProp('muted') muted: boolean = false;
   @LocalStorageProp('eventId') eventId: string = '';
   @LocalStorageProp('hasSecond') hasSecond: boolean = false;
+  @LocalStorageProp('caption2') caption2: string = '';
   @LocalStorageProp('title2') title2: string = '';
   @LocalStorageProp('number2') number2: string = '';
+  @LocalStorageProp('unit2') unit2: string = '';
   @LocalStorageProp('date2') date2: string = '';
   @LocalStorageProp('sub2') sub2: string = '';
   @LocalStorageProp('eventId2') eventId2: string = '';
@@ -31,31 +33,33 @@ struct Card2x4 {
 
   build() {
     Stack() {
-    CardFace4x2({
-      hasData: this.hasData,
-      title: this.title,
-      caption: this.caption,
-      numberText: this.numberText,
-      unitText: this.unitText,
-      dateText: this.dateText,
-      subText: this.subText,
-      coverId: this.coverId,
-      muted: this.muted,
-      eventId: this.eventId,
-      hasSecond: this.hasSecond,
-      title2: this.title2,
-      number2: this.number2,
-      date2: this.date2,
-      sub2: this.sub2,
-      eventId2: this.eventId2,
-      muted2: this.muted2,
-      skinKind: this.skinKind,
-      skinCoverId: this.skinCoverId,
-      skinColorA: this.skinColorA,
-      skinColorB: this.skinColorB,
-      skinInk: this.skinInk,
-      interactive: true
-    })
+      CardFace4x2({
+        hasData: this.hasData,
+        title: this.title,
+        caption: this.caption,
+        numberText: this.numberText,
+        unitText: this.unitText,
+        dateText: this.dateText,
+        subText: this.subText,
+        coverId: this.coverId,
+        muted: this.muted,
+        eventId: this.eventId,
+        hasSecond: this.hasSecond,
+        caption2: this.caption2,
+        title2: this.title2,
+        number2: this.number2,
+        unit2: this.unit2,
+        date2: this.date2,
+        sub2: this.sub2,
+        eventId2: this.eventId2,
+        muted2: this.muted2,
+        skinKind: this.skinKind,
+        skinCoverId: this.skinCoverId,
+        skinColorA: this.skinColorA,
+        skinColorB: this.skinColorB,
+        skinInk: this.skinInk,
+        interactive: true
+      })
     }
     .width('100%')
     .height('100%')

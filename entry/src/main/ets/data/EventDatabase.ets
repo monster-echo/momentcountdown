@@ -2,7 +2,7 @@ import { relationalStore } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { AppConstants } from '../common/Constants';
-import { AppSettings, CardBinding, Category, CountdownEvent } from '../common/Types';
+import { AppSettings, CardBinding, Category, ChecklistItem, CountdownEvent } from '../common/Types';
 import { BUILTIN_CATEGORIES } from '../model/Covers';
 
 const TAG: string = 'MomentDb';
@@ -13,6 +13,7 @@ export function defaultSettings(): AppSettings {
     defaultRemindTime: '09:00',
     countFrom: 'day1',
     leapDayRule: 'feb28',
+    weekStart: 'mon',
     accent: 'orange',
     themeMode: 'system',
     pro: false,
@@ -22,7 +23,8 @@ export function defaultSettings(): AppSettings {
     cardSkin1x2: 'skin_cover',
     cardSkin2x2: 'skin_cover',
     cardSkin2x4: 'skin_night',
-    defaultCoverId: ''
+    defaultCoverId: '',
+    pinHash: ''
   };
   return settings;
 }
@@ -37,6 +39,7 @@ export function emptyEvent(): CountdownEvent {
     id: newEventId(),
     title: '',
     targetDate: '',
+    endDate: '',
     isLunar: false,
     lunarYear: 0,
     lunarMonth: 0,
@@ -52,6 +55,7 @@ export function emptyEvent(): CountdownEvent {
     remindDays: [0],
     remindTime: '09:00',
     note: '',
+    checklist: [],
     createdAt: now,
     updatedAt: now,
     sortOrder: 0
@@ -102,6 +106,7 @@ export class EventDatabase {
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         target_date TEXT NOT NULL,
+        end_date TEXT NOT NULL DEFAULT '',
         is_lunar INTEGER NOT NULL DEFAULT 0,
         lunar_year INTEGER NOT NULL DEFAULT 0,
         lunar_month INTEGER NOT NULL DEFAULT 0,
@@ -117,11 +122,14 @@ export class EventDatabase {
         remind_days TEXT NOT NULL DEFAULT '[]',
         remind_time TEXT NOT NULL DEFAULT '09:00',
         note TEXT NOT NULL DEFAULT '',
+        checklist_json TEXT NOT NULL DEFAULT '[]',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         sort_order INTEGER NOT NULL DEFAULT 0
       )
     `);
+    await this.ensureChecklistColumn();
+    await this.ensureEndDateColumn();
     await this.rdb.executeSql(`
       CREATE TABLE IF NOT EXISTS category (
         id TEXT PRIMARY KEY,
@@ -150,6 +158,68 @@ export class EventDatabase {
     `);
   }
 
+  private async ensureChecklistColumn(): Promise<void> {
+    if (!this.rdb) {
+      return;
+    }
+    let hasColumn: boolean = false;
+    let rs: relationalStore.ResultSet | null = null;
+    try {
+      rs = await this.rdb.querySql('PRAGMA table_info(event)');
+      while (rs.goToNextRow()) {
+        const colName: string = rs.getString(rs.getColumnIndex('name'));
+        if (colName === 'checklist_json') {
+          hasColumn = true;
+          break;
+        }
+      }
+    } catch (_e) {
+      hasColumn = false;
+    } finally {
+      if (rs) {
+        rs.close();
+      }
+    }
+    if (!hasColumn) {
+      try {
+        await this.rdb.executeSql("ALTER TABLE event ADD COLUMN checklist_json TEXT NOT NULL DEFAULT '[]'");
+      } catch (_e) {
+        // 已存在时忽略
+      }
+    }
+  }
+
+  private async ensureEndDateColumn(): Promise<void> {
+    if (!this.rdb) {
+      return;
+    }
+    let hasColumn: boolean = false;
+    let rs: relationalStore.ResultSet | null = null;
+    try {
+      rs = await this.rdb.querySql('PRAGMA table_info(event)');
+      while (rs.goToNextRow()) {
+        const colName: string = rs.getString(rs.getColumnIndex('name'));
+        if (colName === 'end_date') {
+          hasColumn = true;
+          break;
+        }
+      }
+    } catch (_e) {
+      hasColumn = false;
+    } finally {
+      if (rs) {
+        rs.close();
+      }
+    }
+    if (!hasColumn) {
+      try {
+        await this.rdb.executeSql("ALTER TABLE event ADD COLUMN end_date TEXT NOT NULL DEFAULT ''");
+      } catch (_e) {
+        // 已存在时忽略
+      }
+    }
+  }
+
   private async seedCategories(): Promise<void> {
     const rows: Category[] = await this.listCategories();
     if (rows.length > 0) {
@@ -176,10 +246,46 @@ export class EventDatabase {
     } catch (_e) {
       remindDays = [0];
     }
+    let checklist: ChecklistItem[] = [];
+    try {
+      const clIdx: number = rs.getColumnIndex('checklist_json');
+      if (clIdx >= 0) {
+        const rawCl: string = rs.getString(clIdx);
+        if (rawCl) {
+          const parsedCl = JSON.parse(rawCl) as ChecklistItem[];
+          if (Array.isArray(parsedCl)) {
+            for (const item of parsedCl) {
+              if (item && typeof item.text === 'string' && item.text.trim()) {
+                checklist.push({
+                  id: typeof item.id === 'string' && item.id ? item.id : newEventId(),
+                  text: item.text.trim().substring(0, 60),
+                  done: item.done === true
+                });
+              }
+            }
+          }
+        }
+      }
+    } catch (_e) {
+      checklist = [];
+    }
+    let endDate: string = '';
+    try {
+      const endIdx: number = rs.getColumnIndex('end_date');
+      if (endIdx >= 0) {
+        const rawEnd: string = rs.getString(endIdx);
+        if (rawEnd && /^\d{4}-\d{2}-\d{2}$/.test(rawEnd)) {
+          endDate = rawEnd;
+        }
+      }
+    } catch (_e) {
+      endDate = '';
+    }
     const event: CountdownEvent = {
       id: rs.getString(rs.getColumnIndex('id')),
       title: rs.getString(rs.getColumnIndex('title')),
       targetDate: rs.getString(rs.getColumnIndex('target_date')),
+      endDate: endDate,
       isLunar: rs.getLong(rs.getColumnIndex('is_lunar')) === 1,
       lunarYear: rs.getLong(rs.getColumnIndex('lunar_year')),
       lunarMonth: rs.getLong(rs.getColumnIndex('lunar_month')),
@@ -195,6 +301,7 @@ export class EventDatabase {
       remindDays: remindDays,
       remindTime: rs.getString(rs.getColumnIndex('remind_time')),
       note: rs.getString(rs.getColumnIndex('note')),
+      checklist: checklist,
       createdAt: rs.getLong(rs.getColumnIndex('created_at')),
       updatedAt: rs.getLong(rs.getColumnIndex('updated_at')),
       sortOrder: rs.getLong(rs.getColumnIndex('sort_order'))
@@ -256,6 +363,7 @@ export class EventDatabase {
       id: event.id,
       title: event.title,
       target_date: event.targetDate,
+      end_date: event.endDate || '',
       is_lunar: event.isLunar ? 1 : 0,
       lunar_year: event.lunarYear,
       lunar_month: event.lunarMonth,
@@ -271,6 +379,7 @@ export class EventDatabase {
       remind_days: JSON.stringify(event.remindDays),
       remind_time: event.remindTime,
       note: event.note,
+      checklist_json: JSON.stringify(event.checklist || []),
       created_at: event.createdAt,
       updated_at: event.updatedAt,
       sort_order: event.sortOrder
@@ -454,6 +563,7 @@ export class EventDatabase {
         defaultRemindTime: parsed.defaultRemindTime || defaults.defaultRemindTime,
         countFrom: parsed.countFrom === 'day0' ? 'day0' : 'day1',
         leapDayRule: parsed.leapDayRule === 'mar1' ? 'mar1' : 'feb28',
+        weekStart: parsed.weekStart === 'sun' ? 'sun' : 'mon',
         accent: parsed.accent || defaults.accent,
         themeMode: parsed.themeMode || defaults.themeMode,
         pro: parsed.pro === true,
@@ -463,7 +573,8 @@ export class EventDatabase {
         cardSkin1x2: parsed.cardSkin1x2 || defaults.cardSkin1x2,
         cardSkin2x2: parsed.cardSkin2x2 || defaults.cardSkin2x2,
         cardSkin2x4: parsed.cardSkin2x4 || defaults.cardSkin2x4,
-        defaultCoverId: typeof parsed.defaultCoverId === 'string' ? parsed.defaultCoverId : ''
+        defaultCoverId: typeof parsed.defaultCoverId === 'string' ? parsed.defaultCoverId : '',
+        pinHash: typeof parsed.pinHash === 'string' ? parsed.pinHash : ''
       };
       return merged;
     } catch (e) {

@@ -1,6 +1,7 @@
-Moment Countdown 1.0.2
+Moment Countdown 1.1.0
 
-· Launcher icon now matches the store listing
-· Removed the duplicate first-launch privacy dialog
-· Fixed Pro purchase and restore
-· More reliable delete confirmation
+· Monthly Calendar View: switch List & Calendar on Home with Lunar dates, Solar Terms, event dots & 1-tap creation
+· Multi-Day Events: optional End Date for trips & exam weeks with live "Day X / Y" progress
+· Almanac Profile: Sexagenary year, Zodiac, Constellation & full-year age calculation
+· Milestones & Checklists: 100d/520d/1yr/1000d milestones & checklists
+· Tools tab, 4-digit PIN Lock, 3 home shortcuts, .ics import/export, MCD1 share codes & WebDAV sync

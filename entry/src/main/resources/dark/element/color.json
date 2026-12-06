@@ -33,6 +33,10 @@
       "value": "#3A3129"
     },
     {
+      "name": "field_border",
+      "value": "#857668"
+    },
+    {
       "name": "ink_primary",
       "value": "#F5ECE1"
     },
@@ -46,7 +50,11 @@
     },
     {
       "name": "accent_strong",
-      "value": "#E8602A"
+      "value": "#C24616"
+    },
+    {
+      "name": "accent_solid",
+      "value": "#C24616"
     },
     {
       "name": "accent_text",
@@ -85,6 +93,14 @@
       "value": "#FF7A7D"
     },
     {
+      "name": "danger_soft",
+      "value": "#1FFF7A7D"
+    },
+    {
+      "name": "danger_solid",
+      "value": "#C81E1E"
+    },
+    {
       "name": "hint_bg",
       "value": "#3A2C1C"
     },
@@ -117,6 +133,10 @@
       "value": "#3A2A1E"
     },
     {
+      "name": "cover_ink_muted",
+      "value": "#2B231D"
+    },
+    {
       "name": "card_bg",
       "value": "#2A241E"
     },
@@ -127,6 +147,38 @@
     {
       "name": "card_sub",
       "value": "#B5A797"
+    },
+    {
+      "name": "cat_exam",
+      "value": "#93ADFF"
+    },
+    {
+      "name": "cat_love",
+      "value": "#FF8FA8"
+    },
+    {
+      "name": "cat_bday",
+      "value": "#FFA1C5"
+    },
+    {
+      "name": "cat_fest",
+      "value": "#FF8F8F"
+    },
+    {
+      "name": "cat_work",
+      "value": "#FFCA63"
+    },
+    {
+      "name": "cat_trip",
+      "value": "#7CC4FF"
+    },
+    {
+      "name": "cat_goal",
+      "value": "#7EE2A8"
+    },
+    {
+      "name": "cat_life",
+      "value": "#A8DC8B"
     },
     {
       "name": "divider",

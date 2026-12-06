@@ -1,13 +1,17 @@
 import { describe, it, expect } from '@ohos/hypium';
 import {
   addMonths,
+  calculateDateInterval,
+  calculateDateOffset,
   compareEvents,
   computeView,
   daysInMonth,
   diffDays,
   formatDate,
   formatDisplayDate,
+  formatUnitCycle,
   isLeapYear,
+  nextCountUpAnniversary,
   parseDate,
   resolveOccurrence,
   weekdayIndex
@@ -26,6 +30,15 @@ import {
   solarToLunar,
   toDayNumber
 } from '../main/ets/model/LunarCalendar';
+import { computeAnniversaryMilestones, computeCountdownCheckpoints } from '../main/ets/model/Milestones';
+import { solarTermsOfYear, upcomingSolarTermsAndFestivals } from '../main/ets/model/SolarTerms';
+import { exportEventsToIcs, parseIcsToEvents } from '../main/ets/model/IcsCodec';
+import { buildShareCodeMessage, decodeShareCode } from '../main/ets/model/ShareCode';
+import { normalizeWebDavFileUrl } from '../main/ets/model/SyncProtocol';
+import { buildMonthCalendarGrid, eventsOccurringOnDate } from '../main/ets/model/DateCalc';
+import { calendarSpecialLabel } from '../main/ets/model/SolarTerms';
+import { constellationOfSolar, ganZhiAndZodiacOfLunarYear, getAlmanacProfile } from '../main/ets/model/AlmanacInfo';
+import { createPinRecord, sha256Hex, verifyPin } from '../main/ets/model/PinLock';
 import { CountdownEvent, EventDirection, EventRepeat } from '../main/ets/common/Types';
 
 function solar(year: number, month: number, day: number): SolarDate {
@@ -46,6 +59,7 @@ function makeEvent(targetDate: string): CountdownEvent {
     id: 'e1',
     title: '考研',
     targetDate: targetDate,
+    endDate: '',
     isLunar: false,
     lunarYear: 0,
     lunarMonth: 0,
@@ -61,6 +75,7 @@ function makeEvent(targetDate: string): CountdownEvent {
     remindDays: [0],
     remindTime: '09:00',
     note: '',
+    checklist: [],
     createdAt: new Date(2026, 10, 18, 12, 0, 0).getTime(),
     updatedAt: 0,
     sortOrder: 0
@@ -88,7 +103,6 @@ export default function localUnitTest() {
     });
 
     it('computesWeekdayAndDisplayText', 0, () => {
-      // 2026-12-20 周日，2026-11-28 周六
       expect(weekdayIndex(solar(2026, 12, 20))).assertEqual(0);
       expect(weekdayIndex(solar(2026, 11, 28))).assertEqual(6);
       expect(formatDisplayDate(solar(2026, 12, 20))).assertEqual('2026.12.20 周日');
@@ -150,7 +164,6 @@ export default function localUnitTest() {
       expect(view.occurrenceIndex).assertEqual(37);
       expect(view.lunarText).assertEqual('八月十五');
 
-      // 腊月三十遇小月：2027 年腊月只有 29 天，兜底到廿九
       const shortMonth: CountdownEvent = makeEvent('1990-01-01');
       shortMonth.isLunar = true;
       shortMonth.lunarYear = 1990;
@@ -158,6 +171,22 @@ export default function localUnitTest() {
       shortMonth.lunarDay = 30;
       shortMonth.repeat = 'yearly';
       expect(dateText(resolveOccurrence(shortMonth, solar(2027, 12, 1), 'feb28'))).assertEqual('2028-01-25');
+    });
+
+    it('computesLunarCountUpAnniversaryInLunarCalendar', 0, () => {
+      const upLunar: CountdownEvent = makeEvent('2020-10-01');
+      upLunar.direction = 'up';
+      upLunar.repeat = 'yearly';
+      upLunar.isLunar = true;
+      upLunar.lunarYear = 2020;
+      upLunar.lunarMonth = 8;
+      upLunar.lunarDay = 15;
+      const ann = nextCountUpAnniversary(upLunar, solar(2026, 9, 1), 'feb28');
+      expect(ann !== null).assertTrue();
+      if (ann) {
+        expect(ann.dateText).assertEqual('2026-09-25');
+        expect(ann.years).assertEqual(6);
+      }
     });
   });
 
@@ -234,6 +263,15 @@ export default function localUnitTest() {
       expect(compareEvents(computeView(first, today, 'day1', 'feb28'),
         computeView(second, today, 'day1', 'feb28')) < 0).assertTrue();
     });
+
+    it('cyclesUnitsAcrossModes', 0, () => {
+      const pair1 = formatUnitCycle(solar(2026, 11, 28), solar(2026, 12, 20), 22, 1);
+      expect(pair1[0]).assertEqual('3');
+      expect(pair1[1]).assertEqual('周 1 天');
+      const pair2 = formatUnitCycle(solar(2026, 1, 1), solar(2027, 3, 5), 428, 3);
+      expect(pair2[0]).assertEqual('1');
+      expect(pair2[1]).assertEqual('年 2 个月');
+    });
   });
 
   describe('momentLunarTable', () => {
@@ -254,7 +292,6 @@ export default function localUnitTest() {
       expect(leap.day).assertEqual(1);
       expect(leap.isLeap).assertTrue();
 
-      // 2027 春节前一天 = 2026 腊月廿九（腊月是小月）
       const eve: LunarDate = solarToLunar(solar(2027, 2, 5)) as LunarDate;
       expect(eve.year).assertEqual(2026);
       expect(eve.month).assertEqual(12);
@@ -286,7 +323,6 @@ export default function localUnitTest() {
       expect(shortMonth.day).assertEqual(29);
       expect(shortMonth.isLeap).assertFalse();
 
-      // 闰六月生日在无闰六月的年份按六月过
       const plainMonth: LunarDate = clampLunarDate(lunar(2026, 6, 12, true), 2026);
       expect(plainMonth.month).assertEqual(6);
       expect(plainMonth.day).assertEqual(12);
@@ -307,6 +343,92 @@ export default function localUnitTest() {
         expect(lunarBack.month).assertEqual(1);
         expect(lunarBack.day).assertEqual(1);
       }
+    });
+  });
+
+  describe('momentToolsAndCodecs', () => {
+    it('computesMilestonesAndCheckpoints', 0, () => {
+      const up: CountdownEvent = makeEvent('2026-01-01');
+      up.direction = 'up';
+      const ms = computeAnniversaryMilestones(up, solar(2026, 5, 1), 'day1', 'feb28');
+      expect(ms.length).assertEqual(13);
+      expect(ms[0].solarDate).assertEqual('2026-04-10');
+
+      const cps = computeCountdownCheckpoints(makeEvent('2026-12-20'), solar(2026, 12, 6), 'feb28');
+      expect(cps.length).assertEqual(7);
+    });
+
+    it('computesSolarTermsAndCalculator', 0, () => {
+      const terms = solarTermsOfYear(2026);
+      expect(terms.length).assertEqual(24);
+      expect(terms[2].dateText).assertEqual('2026-02-04');
+      expect(terms[23].dateText).assertEqual('2026-12-22');
+
+      const upcoming = upcomingSolarTermsAndFestivals(solar(2026, 12, 6));
+      expect(upcoming.length > 35).assertTrue();
+      expect(upcoming[0].name).assertEqual('大雪');
+
+      const interval = calculateDateInterval(solar(2026, 1, 1), solar(2026, 4, 11));
+      expect(interval.absDays).assertEqual(100);
+      const offset = calculateDateOffset(solar(2026, 12, 6), 100);
+      expect(offset.targetDate).assertEqual('2027-03-16');
+    });
+
+    it('roundTripsIcsShareCodeAndWebDavUrl', 0, () => {
+      const ev: CountdownEvent = makeEvent('2026-12-20');
+      ev.note = '冲刺政治与数学';
+      ev.checklist = [{ id: 'c1', text: '打印准考证', done: false }];
+
+      const ics = exportEventsToIcs([ev]);
+      const backIcs = parseIcsToEvents(ics);
+      expect(backIcs.length).assertEqual(1);
+      expect(backIcs[0].title).assertEqual('考研');
+      expect(backIcs[0].checklist.length).assertEqual(1);
+
+      const msg = buildShareCodeMessage(ev, '还有 14 天', '时光倒数');
+      const backShare = decodeShareCode(msg, 'new_id');
+      expect(backShare !== null).assertTrue();
+      if (backShare) {
+        expect(backShare.title).assertEqual('考研');
+        expect(backShare.checklist.length).assertEqual(1);
+      }
+
+      expect(normalizeWebDavFileUrl('https://dav.example.com/moment/'))
+        .assertEqual('https://dav.example.com/moment/moment-countdown-backup.json');
+    });
+
+    it('supportsMultiDayEndDateCalendarAlmanacAndPinLock', 0, () => {
+      // 1. Multi-day endDate
+      const spanEv: CountdownEvent = makeEvent('2026-12-10');
+      spanEv.endDate = '2026-12-14';
+      const day2 = computeView(spanEv, solar(2026, 12, 11), 'day1', 'feb28');
+      expect(day2.inSpan).assertTrue();
+      expect(day2.spanDayIndex).assertEqual(2);
+      expect(day2.spanTotalDays).assertEqual(5);
+      expect(day2.spanRemainDays).assertEqual(3);
+      expect(day2.spanStatusText).assertEqual('进行中 · 第 2 / 5 天（还剩 3 天结束）');
+
+      const spanIcs = parseIcsToEvents(exportEventsToIcs([spanEv]));
+      expect(spanIcs[0].endDate).assertEqual('2026-12-14');
+
+      // 2. Monthly calendar projection
+      const grid = buildMonthCalendarGrid(2026, 12, [spanEv], solar(2026, 12, 6), 'mon', 'feb28', calendarSpecialLabel);
+      expect(grid.weekdayHeaders[0]).assertEqual('一');
+      const hits = eventsOccurringOnDate([spanEv], solar(2026, 12, 12), 'feb28');
+      expect(hits.length).assertEqual(1);
+      expect(hits[0].badgeText).assertEqual('第 3 / 5 天');
+
+      // 3. GanZhi, Zodiac & Constellation
+      expect(ganZhiAndZodiacOfLunarYear(2026).fullText).assertEqual('丙午年 · 生肖马');
+      expect(constellationOfSolar(11, 8)).assertEqual('天蝎座');
+      const profile = getAlmanacProfile(solar(2026, 2, 16));
+      expect(profile.ganZhiZodiac).assertEqual('乙巳年 · 生肖蛇');
+
+      // 4. PIN hash & verification
+      expect(sha256Hex('abc')).assertEqual('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+      const pinRec = createPinRecord('1357', '1234567890abcdef');
+      expect(verifyPin('1357', pinRec)).assertTrue();
+      expect(verifyPin('2468', pinRec)).assertFalse();
     });
   });
 }

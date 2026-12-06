@@ -57,6 +57,14 @@
       "value": "新建日子"
     },
     {
+      "name": "shortcut_tools",
+      "value": "日期计算器"
+    },
+    {
+      "name": "shortcut_skins",
+      "value": "桌面与封面皮肤"
+    },
+    {
       "name": "widget_empty",
       "value": "还没有日子"
     },

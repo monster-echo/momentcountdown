@@ -1,11 +1,13 @@
-import { EditRouteParams, LegalDocParams } from '../common/Types';
+import { AppConstants } from '../common/Constants';
+import { EditRouteParams, EventView, LegalDocParams } from '../common/Types';
 import { Layout } from '../common/Layout';
 import { AppStore } from '../data/AppStore';
 import { BottomSheet, ProBadge } from '../components/Ui';
-import { EventView } from '../common/Types';
+import { PinLockOverlay } from '../components/PinLockOverlay';
 import { defaultView } from '../components/EventCards';
 import { WidgetGuideSheet } from '../components/WidgetGuide';
 import { HomeView } from '../views/HomeView';
+import { ToolsView } from '../views/ToolsView';
 import { SkinsView } from '../views/SkinsView';
 import { MeView } from '../views/MeView';
 import { EventDetailPage } from './EventDetailPage';
@@ -20,9 +22,8 @@ interface DetailParams {
 }
 
 /**
- * 应用外壳：手机 / 折叠屏是「底部三 Tab + 各自导航栈」；
+ * 应用外壳：手机 / 折叠屏是「底部四 Tab（倒数 / 工具 / 皮肤馆 / 我的）+ 各自导航栈」；
  * 平板横屏与 2in1 换成左侧导航栏，首页那条栈用 Navigation 分栏（列表 | 详情）。
- * 所有二级页面都挂在三条栈上，由 pageMap 统一构建。
  */
 @Entry
 @ComponentV2
@@ -30,6 +31,7 @@ struct Index {
   @Local store: AppStore = AppStore.getInstance();
   @Local guideView: EventView = defaultView();
   @Local homeBarVisible: boolean = true;
+  @Local toolsBarVisible: boolean = true;
   @Local skinsBarVisible: boolean = true;
   @Local meBarVisible: boolean = true;
   private ticker: number = -1;
@@ -43,10 +45,6 @@ struct Index {
     }, 80);
   }
 
-  /**
-   * lg 分栏的右侧需要有一页垫底，否则是一块空白：栈里没有任何页面时放一张「选一个日子」占位页；
-   * 离开 lg（窗口变窄）时把它撤掉，免得手机布局上多出一层。
-   */
   private ensureSplitPlaceholder(): void {
     const stack: NavPathStack = this.store.homeStack;
     const names: string[] = stack.getAllPathName();
@@ -60,7 +58,6 @@ struct Index {
   onPageShow(): void {
     this.store.refreshToday();
     if (this.ticker < 0) {
-      // 跨零点：每 30 秒看一眼日期有没有变，变了才触发重算
       this.ticker = setInterval(() => {
         this.store.refreshToday();
       }, 30000);
@@ -83,11 +80,15 @@ struct Index {
       this.store.activeTab = 0;
       const params: DetailParams = { eventId: eventId, action: action };
       this.store.homeStack.pushPath({ name: 'detail', param: params });
+    } else if (target === 'tools') {
+      this.store.activeTab = 1;
+      this.store.toolsSubTab = 1;
+      this.store.toolsSubTabTick++;
     } else if (target === 'archive') {
-      this.store.activeTab = 2;
+      this.store.activeTab = 3;
       this.store.meStack.pushPath({ name: 'archive' });
     } else {
-      this.store.activeTab = 1;
+      this.store.activeTab = 2;
     }
   }
 
@@ -100,10 +101,6 @@ struct Index {
     this.ensureSplitPlaceholder();
   }
 
-  /**
-   * 首次保存后的「加到桌面」引导：面板统一挂在窗口根部，任何断点都覆盖整个宽度。
-   * 不用系统 bindSheet——lg 分栏时它会被挤进左侧列表栏。
-   */
   @Monitor('store.guideTick')
   onGuideTick(): void {
     const view: EventView | null = this.store.viewById(this.store.highlightId);
@@ -116,10 +113,25 @@ struct Index {
     }, 650);
   }
 
-  /** 引导面板开着时，系统返回键先收面板。 */
+  /** 系统物理返回键 / 侧滑返回手势统一拦截：密码锁遮罩 → 引导层 → 我的二级分区 → 首页批量管理。 */
   onBackPress(): boolean {
+    if (this.store.appLocked) {
+      return true;
+    }
+    if (this.store.mePinOverlayOpen) {
+      this.store.mePinOverlayOpen = false;
+      return true;
+    }
     if (this.store.guideVisible) {
       this.store.guideVisible = false;
+      return true;
+    }
+    if (this.store.activeTab === 3 && this.store.meSection !== '') {
+      this.store.meSection = '';
+      return true;
+    }
+    if (this.store.activeTab === 0 && this.store.homeBatchMode) {
+      this.store.homeBatchMode = false;
       return true;
     }
     return false;
@@ -141,7 +153,8 @@ struct Index {
     } else if (name === 'edit') {
       EventEditPage({
         eventId: param ? (param as EditRouteParams).eventId : '',
-        templateId: param ? (param as EditRouteParams).templateId : ''
+        templateId: param ? (param as EditRouteParams).templateId : '',
+        initialDate: param ? ((param as EditRouteParams).initialDate ?? '') : ''
       })
     } else if (name === 'archive') {
       ArchivePage()
@@ -152,7 +165,6 @@ struct Index {
     }
   }
 
-  /** lg 分栏右侧还没选日子时的占位。 */
   @Builder
   detailPlaceholder() {
     Column({ space: 12 }) {
@@ -183,13 +195,23 @@ struct Index {
       .hideToolBar(true)
       .mode(this.isLg() ? NavigationMode.Split : NavigationMode.Stack)
       .navBarWidth(Layout.HOME_LIST_WIDTH)
-      // 手机 / 折叠屏上，推入二级页后要把底部标签栏让出来（分栏时标签在侧边，不受影响）。
-      // 这个 SDK 的 Navigation 没有 onStackSizeChange，用「首页栏是否可见」来判断
       .onNavBarStateChange((visible: boolean) => {
         this.homeBarVisible = visible;
       })
       .backgroundColor($r('app.color.bg_primary'))
     } else if (this.store.activeTab === 1) {
+      Navigation(this.store.toolsStack) {
+        ToolsView()
+      }
+      .navDestination(this.pageMap)
+      .hideTitleBar(true)
+      .hideToolBar(true)
+      .mode(NavigationMode.Stack)
+      .onNavBarStateChange((visible: boolean) => {
+        this.toolsBarVisible = visible;
+      })
+      .backgroundColor($r('app.color.bg_primary'))
+    } else if (this.store.activeTab === 2) {
       Navigation(this.store.skinsStack) {
         SkinsView()
       }
@@ -216,6 +238,14 @@ struct Index {
     }
   }
 
+  private switchTab(index: number): void {
+    if (index === 3 && this.store.activeTab === 3 && this.store.meSection !== '') {
+      this.store.meSection = '';
+      return;
+    }
+    this.store.activeTab = index;
+  }
+
   @Builder
   tabItem(index: number, label: string, symbol: Resource, filled: Resource) {
     Column({ space: 4 }) {
@@ -233,7 +263,7 @@ struct Index {
     .justifyContent(FlexAlign.Center)
     .accessibilityText(label)
     .onClick(() => {
-      this.store.activeTab = index;
+      this.switchTab(index);
     })
   }
 
@@ -241,8 +271,9 @@ struct Index {
   bottomBar() {
     Row() {
       this.tabItem(0, '倒数', $r('sys.symbol.hourglass'), $r('sys.symbol.hourglass'))
-      this.tabItem(1, '皮肤馆', $r('sys.symbol.paintpalette'), $r('sys.symbol.paintpalette_fill'))
-      this.tabItem(2, '我的', $r('sys.symbol.person'), $r('sys.symbol.person_fill'))
+      this.tabItem(1, '工具', $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'))
+      this.tabItem(2, '皮肤馆', $r('sys.symbol.paintpalette'), $r('sys.symbol.paintpalette_fill'))
+      this.tabItem(3, '我的', $r('sys.symbol.person'), $r('sys.symbol.person_fill'))
     }
     .width('100%')
     .height(56)
@@ -261,7 +292,7 @@ struct Index {
         .fontWeight(this.store.activeTab === index ? FontWeight.Bold : FontWeight.Normal)
         .fontColor(this.store.activeTab === index ? $r('app.color.ink_primary') : $r('app.color.ink_secondary'))
         .layoutWeight(1)
-      if (index === 2 && !this.store.isPro) {
+      if (index === 3 && !this.store.isPro) {
         ProBadge({ label: 'PRO' })
       }
     }
@@ -271,7 +302,7 @@ struct Index {
     .borderRadius(Layout.R_CONTROL)
     .backgroundColor(this.store.activeTab === index ? $r('app.color.accent_soft') : Color.Transparent)
     .onClick(() => {
-      this.store.activeTab = index;
+      this.switchTab(index);
     })
   }
 
@@ -284,7 +315,7 @@ struct Index {
           .height(34)
           .borderRadius(8)
           .draggable(false)
-        Text('时光倒数')
+        Text(AppConstants.APP_NAME)
           .fontSize(17)
           .fontWeight(FontWeight.Bold)
           .fontColor($r('app.color.ink_primary'))
@@ -293,8 +324,9 @@ struct Index {
       .padding({ left: 8, right: 8, top: 16, bottom: 16 })
 
       this.sideItem(0, '倒数', $r('sys.symbol.hourglass'), $r('sys.symbol.hourglass'))
-      this.sideItem(1, '皮肤馆', $r('sys.symbol.paintpalette'), $r('sys.symbol.paintpalette_fill'))
-      this.sideItem(2, '我的', $r('sys.symbol.person'), $r('sys.symbol.person_fill'))
+      this.sideItem(1, '工具', $r('sys.symbol.calendar'), $r('sys.symbol.calendar_fill'))
+      this.sideItem(2, '皮肤馆', $r('sys.symbol.paintpalette'), $r('sys.symbol.paintpalette_fill'))
+      this.sideItem(3, '我的', $r('sys.symbol.person'), $r('sys.symbol.person_fill'))
 
       Blank()
     }
@@ -319,8 +351,6 @@ struct Index {
         .width('100%')
         .height('100%')
       } else {
-        // 标签栏盖在页面底部（而不是排在页面下面）：各标签页里的底部面板才能连标签栏一起罩住，
-        // 页面内容则在底部多留 Layout.tabBarInset()
         Stack({ alignContent: Alignment.Bottom }) {
           Column() {
             this.tabContent()
@@ -328,9 +358,8 @@ struct Index {
           .width('100%')
           .height('100%')
 
-          // 有页内面板展开时标签栏先让位（面板画在它下面）
-          if (this.homeBarVisible && this.skinsBarVisible && this.meBarVisible
-            && this.store.tabSheetDepth === 0) {
+          if (this.homeBarVisible && this.toolsBarVisible && this.skinsBarVisible && this.meBarVisible
+            && this.store.tabSheetDepth === 0 && !this.store.homeBatchMode) {
             this.bottomBar()
           }
         }
@@ -359,6 +388,15 @@ struct Index {
               next.guideDismissed = true;
               this.store.persistSettings(next).catch(() => {});
             }
+          }
+        })
+      }
+
+      if (this.store.appLocked) {
+        PinLockOverlay({
+          mode: 'unlock',
+          onUnlocked: () => {
+            this.store.appLocked = false;
           }
         })
       }

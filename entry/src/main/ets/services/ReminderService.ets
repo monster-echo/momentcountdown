@@ -4,8 +4,8 @@ import { reminderAgentManager } from '@kit.BackgroundTasksKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { AppConstants } from '../common/Constants';
-import { AppSettings, CountdownEvent } from '../common/Types';
-import { addMonths, formatDisplayDate, resolveOccurrence, todayLocal } from '../model/DateCalc';
+import { AppSettings, CountdownEvent, LeapDayRule } from '../common/Types';
+import { formatDisplayDate, nextCountUpAnniversary, resolveOccurrence, todayLocal } from '../model/DateCalc';
 import { SolarDate, fromDayNumber, toDayNumber } from '../model/LunarCalendar';
 
 const TAG: string = 'MomentReminder';
@@ -75,19 +75,10 @@ export class ReminderService {
     }
   }
 
-  /** 正数日只在每年纪念日提醒：取今天或之后的第一个周年。 */
-  private static anniversaryOf(event: CountdownEvent, today: SolarDate): SolarDate | null {
-    const baseParts: string[] = event.targetDate.split('-');
-    const base: SolarDate = {
-      year: Number(baseParts[0]), month: Number(baseParts[1]), day: Number(baseParts[2])
-    };
-    for (let i: number = 0; i < 3; i++) {
-      const candidate: SolarDate = addMonths(base, (today.year + i - base.year) * 12);
-      if (toDayNumber(candidate) >= toDayNumber(today)) {
-        return candidate;
-      }
-    }
-    return null;
+  /** 正数日只在每年纪念日提醒：取今天或之后的第一个周年（农历事件严格按农历月日推算）。 */
+  private static anniversaryOf(event: CountdownEvent, today: SolarDate, leapDayRule: LeapDayRule): SolarDate | null {
+    const next = nextCountUpAnniversary(event, today, leapDayRule);
+    return next ? next.date : null;
   }
 
   /** 排出所有日子未来要触发的提醒，已按触发时间排序并截到配额内。 */
@@ -100,7 +91,9 @@ export class ReminderService {
       }
       let occurrence: SolarDate | null = resolveOccurrence(event, today, settings.leapDayRule);
       if (event.direction === 'up') {
-        occurrence = event.repeat === 'yearly' ? ReminderService.anniversaryOf(event, today) : null;
+        occurrence = event.repeat === 'yearly'
+          ? ReminderService.anniversaryOf(event, today, settings.leapDayRule)
+          : null;
       }
       if (!occurrence) {
         continue;

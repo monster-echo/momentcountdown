@@ -9,6 +9,7 @@ import {
   AppSettings,
   BreakpointType,
   Category,
+  ChecklistItem,
   CountdownEvent,
   EventView,
   NavRequest,
@@ -17,11 +18,14 @@ import {
 } from '../common/Types';
 import { compareEvents, computeView, todayLocal } from '../model/DateCalc';
 import { SolarDate } from '../model/LunarCalendar';
+import { createPinRecord, hasPinRecord, verifyPin } from '../model/PinLock';
+import { mergeSyncData } from '../model/SyncProtocol';
 import { defaultSettings, emptyEvent, EventDatabase, newEventId } from './EventDatabase';
 import { BackupFile } from '../services/BackupService';
 import { CardService } from '../services/CardService';
 import { ReminderService } from '../services/ReminderService';
 import { ReviewPrompt } from '../services/ReviewPrompt';
+import { WebDavSync } from '../services/WebDavSync';
 
 const TAG: string = 'MomentStore';
 
@@ -70,11 +74,16 @@ export class AppStore {
   @Trace safeBottomVp: number = 0;
   @Trace dark: boolean = false;
   @Trace pendingNav: NavRequest | null = null;
-  /** 三个 Tab 各自一条导航栈（lg 下首页那条是「列表 | 详情」分栏）。由 Index 创建并注入。 */
+  /** 四个 Tab 各自一条导航栈（lg 下首页那条是「列表 | 详情」分栏）。由 Index 创建并注入。 */
   homeStack: NavPathStack = new NavPathStack();
+  toolsStack: NavPathStack = new NavPathStack();
   skinsStack: NavPathStack = new NavPathStack();
   meStack: NavPathStack = new NavPathStack();
   @Trace activeTab: number = 0;
+  /** 「我的」二级分区状态：提升到 AppStore 以便系统返回手势优先回到「我的」首页 */
+  @Trace meSection: string = '';
+  /** 首页批量管理开关：激活时隐藏底部 Tab 栏并让返回键优先退出批量模式 */
+  @Trace homeBatchMode: boolean = false;
   /** 2in1 快捷键 Ctrl+F：加一让首页把焦点交给搜索框 */
   @Trace searchFocusTick: number = 0;
   /** 保存后让首页高亮那一张卡片并滚到可见 */
@@ -86,6 +95,13 @@ export class AppStore {
   @Trace guideVisible: boolean = false;
   /** 当前展开的页内底部面板数量：> 0 时手机布局的底部标签栏先让位（面板画在标签栏下面） */
   @Trace tabSheetDepth: number = 0;
+  /** 「我的」页内密码锁设置/验证遮罩是否展开 */
+  @Trace mePinOverlayOpen: boolean = false;
+  /** 应用隐私密码锁：冷启动存在有效密码记录时为 true，验证通过后在当前会话置为 false */
+  @Trace appLocked: boolean = false;
+  /** 桌面快捷方式「日期计算器」直达工具页指定子标签 */
+  @Trace toolsSubTab: number = 0;
+  @Trace toolsSubTabTick: number = 0;
 
   get isPro(): boolean {
     return this.settings.pro;
@@ -93,6 +109,10 @@ export class AppStore {
 
   get palette(): AccentPalette {
     return accentPalette(this.settings.accent, this.dark);
+  }
+
+  get database(): EventDatabase {
+    return this.db;
   }
 
   viewOf(event: CountdownEvent): EventView {
@@ -169,10 +189,14 @@ export class AppStore {
   async init(context: common.UIAbilityContext): Promise<void> {
     this.context = context;
     try {
+      this.appLocked = this.readPinEnabledHint(context);
       await this.db.open(context);
       this.dark = ThemeManager.isDarkNow();
       this.sortMode = this.readSortMode(context);
       await this.reload();
+      const locked: boolean = hasPinRecord(this.settings.pinHash);
+      this.appLocked = locked;
+      this.writePinEnabledHint(locked).catch(() => {});
       // 隐私声明由平台隐私托管在应用启动前完成，应用内不再二次拦截。
       this.privacyAccepted = true;
       this.settings.privacyAccepted = true;
@@ -183,6 +207,9 @@ export class AppStore {
         this.pendingNav = null;
         this.navHandler(req);
       }
+      WebDavSync.getInstance().autoSyncOnStartup(this).catch((e: Error) => {
+        hilog.warn(0x0001, TAG, 'startup webdav sync skipped: %{public}s', e.message);
+      });
     } catch (e) {
       hilog.error(0x0001, TAG, 'init failed: %{public}s', JSON.stringify(e));
       this.initialized = true;
@@ -315,6 +342,162 @@ export class AppStore {
     return category;
   }
 
+  async renameCategory(id: string, name: string): Promise<boolean> {
+    const trimmed: string = name.trim().substring(0, 8);
+    if (!trimmed) {
+      return false;
+    }
+    for (let i: number = 0; i < this.categories.length; i++) {
+      const current: Category = this.categories[i];
+      if (current.id === id) {
+        if (current.builtin) {
+          return false;
+        }
+        const updated: Category = {
+          id: current.id,
+          name: trimmed,
+          emoji: current.emoji,
+          builtin: false,
+          sortOrder: current.sortOrder
+        };
+        await this.db.upsertCategory(updated);
+        this.categories.splice(i, 1, updated);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  async updateChecklist(id: string, checklist: ChecklistItem[]): Promise<void> {
+    const event: CountdownEvent | null = this.eventById(id);
+    if (!event) {
+      return;
+    }
+    const next: CountdownEvent = this.cloneEvent(event);
+    next.checklist = checklist.map((item: ChecklistItem): ChecklistItem => {
+      return { id: item.id, text: item.text, done: item.done };
+    });
+    next.updatedAt = Date.now();
+    await this.db.upsertEvent(next);
+    this.replaceEvent(next);
+  }
+
+  async batchSetPinned(ids: string[], pinned: boolean): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const now: number = Date.now();
+    for (const id of ids) {
+      const event: CountdownEvent | null = this.eventById(id);
+      if (!event || event.pinned === pinned) {
+        continue;
+      }
+      const next: CountdownEvent = this.cloneEvent(event);
+      next.pinned = pinned;
+      next.updatedAt = now;
+      await this.db.upsertEvent(next);
+      this.replaceEvent(next);
+    }
+    await this.afterChange();
+  }
+
+  async batchSetCategory(ids: string[], categoryId: string): Promise<void> {
+    if (ids.length === 0 || !categoryId) {
+      return;
+    }
+    const now: number = Date.now();
+    for (const id of ids) {
+      const event: CountdownEvent | null = this.eventById(id);
+      if (!event || event.categoryId === categoryId) {
+        continue;
+      }
+      const next: CountdownEvent = this.cloneEvent(event);
+      next.categoryId = categoryId;
+      next.updatedAt = now;
+      await this.db.upsertEvent(next);
+      this.replaceEvent(next);
+    }
+    await this.afterChange();
+  }
+
+  async batchSetArchived(ids: string[], archived: boolean): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const now: number = Date.now();
+    for (const id of ids) {
+      const event: CountdownEvent | null = this.eventById(id);
+      if (!event) {
+        continue;
+      }
+      const next: CountdownEvent = this.cloneEvent(event);
+      next.archived = archived;
+      if (archived) {
+        next.pinned = false;
+      }
+      next.updatedAt = now;
+      await this.db.upsertEvent(next);
+      this.replaceEvent(next);
+    }
+    await this.afterChange();
+  }
+
+  async batchDelete(ids: string[]): Promise<void> {
+    if (ids.length === 0) {
+      return;
+    }
+    const removeSet: Set<string> = new Set<string>(ids);
+    for (const id of ids) {
+      await this.db.deleteEvent(id);
+    }
+    const kept: CountdownEvent[] = [];
+    for (const event of this.events) {
+      if (!removeSet.has(event.id)) {
+        kept.push(event);
+      }
+    }
+    this.events = kept;
+    await this.afterChange();
+  }
+
+  async importIcsEvents(importedEvents: CountdownEvent[]): Promise<number> {
+    if (importedEvents.length === 0) {
+      return 0;
+    }
+    let count: number = 0;
+    for (const item of importedEvents) {
+      const existing: CountdownEvent | null = this.eventById(item.id);
+      const next: CountdownEvent = this.cloneEvent(item);
+      next.updatedAt = Date.now();
+      await this.db.upsertEvent(next);
+      if (existing) {
+        this.replaceEvent(next);
+      } else {
+        this.events.push(next);
+      }
+      count++;
+    }
+    await this.afterChange();
+    return count;
+  }
+
+  async mergeWebDavBackup(file: BackupFile): Promise<string> {
+    const merged = mergeSyncData(this.events, this.categories, file.events, file.categories);
+    for (const cat of merged.categories) {
+      await this.db.upsertCategory(cat);
+    }
+    this.categories = merged.categories;
+    for (const ev of merged.events) {
+      await this.db.upsertEvent(ev);
+    }
+    this.events = merged.events;
+    await this.afterChange();
+    if (merged.addedEvents === 0 && merged.updatedEvents === 0 && merged.addedCategories === 0) {
+      return '本地与云端已一致';
+    }
+    return `新增 ${merged.addedEvents} 条，更新 ${merged.updatedEvents} 条`;
+  }
+
   /** 自定义分类删除后，挂在它下面的日子归到「生活」。内置分类不可删。 */
   async removeCategory(id: string): Promise<void> {
     const category: Category | null = this.categoryOf(id);
@@ -345,6 +528,7 @@ export class AppStore {
       defaultRemindTime: s.defaultRemindTime,
       countFrom: s.countFrom,
       leapDayRule: s.leapDayRule,
+      weekStart: s.weekStart,
       accent: s.accent,
       themeMode: s.themeMode,
       pro: s.pro,
@@ -354,7 +538,8 @@ export class AppStore {
       cardSkin1x2: s.cardSkin1x2,
       cardSkin2x2: s.cardSkin2x2,
       cardSkin2x4: s.cardSkin2x4,
-      defaultCoverId: s.defaultCoverId
+      defaultCoverId: s.defaultCoverId,
+      pinHash: s.pinHash
     };
     return out;
   }
@@ -364,6 +549,7 @@ export class AppStore {
       id: event.id,
       title: event.title,
       targetDate: event.targetDate,
+      endDate: event.endDate || '',
       isLunar: event.isLunar,
       lunarYear: event.lunarYear,
       lunarMonth: event.lunarMonth,
@@ -379,6 +565,9 @@ export class AppStore {
       remindDays: event.remindDays.slice(),
       remindTime: event.remindTime,
       note: event.note,
+      checklist: event.checklist ? event.checklist.map((item: ChecklistItem): ChecklistItem => {
+        return { id: item.id, text: item.text, done: item.done };
+      }) : [],
       createdAt: event.createdAt,
       updatedAt: event.updatedAt,
       sortOrder: event.sortOrder
@@ -401,6 +590,71 @@ export class AppStore {
       hilog.warn(0x0001, TAG, 'read sort mode failed: %{public}s', JSON.stringify(e));
       return 'smart';
     }
+  }
+
+  private readPinEnabledHint(context: common.UIAbilityContext): boolean {
+    try {
+      const prefs: preferences.Preferences =
+        preferences.getPreferencesSync(context, { name: AppConstants.PREFS_NAME });
+      return prefs.getSync(AppConstants.PIN_ENABLED_KEY, false) === true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  private async writePinEnabledHint(enabled: boolean): Promise<void> {
+    if (!this.context) {
+      return;
+    }
+    try {
+      const prefs: preferences.Preferences =
+        preferences.getPreferencesSync(this.context, { name: AppConstants.PREFS_NAME });
+      prefs.putSync(AppConstants.PIN_ENABLED_KEY, enabled);
+      await prefs.flush();
+    } catch (_e) {
+      // ignore
+    }
+  }
+
+  hasPinLock(): boolean {
+    return hasPinRecord(this.settings.pinHash);
+  }
+
+  verifyPinInput(pin: string): boolean {
+    return verifyPin(pin, this.settings.pinHash);
+  }
+
+  unlockWithPin(pin: string): boolean {
+    if (!this.hasPinLock()) {
+      this.appLocked = false;
+      return true;
+    }
+    const ok: boolean = verifyPin(pin, this.settings.pinHash);
+    if (ok) {
+      this.appLocked = false;
+    }
+    return ok;
+  }
+
+  async enablePinLock(pin: string): Promise<boolean> {
+    const record: string = createPinRecord(pin);
+    if (!record) {
+      return false;
+    }
+    const next: AppSettings = this.cloneSettings();
+    next.pinHash = record;
+    await this.persistSettings(next);
+    await this.writePinEnabledHint(true);
+    this.appLocked = false;
+    return true;
+  }
+
+  async disablePinLock(): Promise<void> {
+    const next: AppSettings = this.cloneSettings();
+    next.pinHash = '';
+    await this.persistSettings(next);
+    await this.writePinEnabledHint(false);
+    this.appLocked = false;
   }
 
   private async writeSortMode(mode: SortMode): Promise<void> {
@@ -555,7 +809,7 @@ export class AppStore {
   }
 
   private parseTarget(target: string): NavTarget {
-    if (target === 'create' || target === 'archive' || target === 'skins') {
+    if (target === 'create' || target === 'archive' || target === 'skins' || target === 'tools') {
       return target;
     }
     return 'event';

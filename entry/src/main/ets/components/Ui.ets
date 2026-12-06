@@ -58,7 +58,7 @@ export struct ProBadge {
 export struct Segmented {
   @Param options: string[] = [];
   @Param selected: number = 0;
-  @Param accentText: string = '#B54A1A';
+  @Param accentText: string = '#A84215';
   @Event onSelect: (index: number) => void = () => {};
 
   build() {
@@ -94,7 +94,7 @@ export struct Chip {
   @Param label: string = '';
   @Param emoji: string = '';
   @Param selected: boolean = false;
-  @Param accentText: string = '#B54A1A';
+  @Param accentText: string = '#A84215';
   @Event onTap: () => void = () => {};
 
   build() {
@@ -566,6 +566,123 @@ export struct BottomSheet {
     .width('100%')
     .height('100%')
     // 面板没显示时不能挡住底下的页面
+    .hitTestBehavior(HitTestMode.None)
+  }
+}
+
+/**
+ * 页内确认弹层：替代系统 showAlertDialog，彻底避免长按上下文菜单收起动画吞掉弹窗，
+ * 且危险操作确认按钮统一采用高对比度实心红底白字（danger_solid）。
+ */
+@ComponentV2
+export struct ConfirmOverlay {
+  @Param show: boolean = false;
+  @Param title: string = '';
+  @Param message: string = '';
+  @Param confirmText: string = '确定';
+  @Param cancelText: string = '取消';
+  @Param danger: boolean = true;
+  @Event onConfirm: () => void = () => {};
+  @Event onCancel: () => void = () => {};
+  private counted: boolean = false;
+
+  aboutToAppear(): void {
+    this.syncTabBar();
+  }
+
+  aboutToDisappear(): void {
+    if (this.counted) {
+      AppStore.getInstance().tabSheetDepth--;
+      this.counted = false;
+    }
+  }
+
+  private syncTabBar(): void {
+    const store: AppStore = AppStore.getInstance();
+    if (this.show && !this.counted) {
+      store.tabSheetDepth++;
+      this.counted = true;
+    } else if (!this.show && this.counted) {
+      store.tabSheetDepth--;
+      this.counted = false;
+    }
+  }
+
+  @Monitor('show')
+  onShowChange(): void {
+    this.syncTabBar();
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.Center }) {
+      if (this.show) {
+        Column()
+          .width('100%')
+          .height('100%')
+          .backgroundColor($r('app.color.scrim'))
+          .onClick(() => {
+            this.onCancel();
+          })
+
+        Column({ space: Layout.S12 }) {
+          Text(this.title)
+            .fontSize(18)
+            .fontWeight(FontWeight.Bold)
+            .fontColor($r('app.color.ink_primary'))
+            .width('100%')
+          if (this.message !== '') {
+            Text(this.message)
+              .fontSize(14)
+              .lineHeight(21)
+              .fontColor($r('app.color.ink_secondary'))
+              .width('100%')
+          }
+          Row({ space: Layout.S12 }) {
+            Button({ type: ButtonType.Normal, stateEffect: true }) {
+              Text(this.cancelText)
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor($r('app.color.ink_primary'))
+            }
+            .layoutWeight(1)
+            .height(44)
+            .borderRadius(Layout.R_CONTROL)
+            .backgroundColor($r('app.color.bg_track'))
+            .accessibilityText(this.cancelText)
+            .onClick(() => {
+              this.onCancel();
+            })
+
+            Button({ type: ButtonType.Normal, stateEffect: true }) {
+              Text(this.confirmText)
+                .fontSize(15)
+                .fontWeight(FontWeight.Bold)
+                .fontColor($r('app.color.on_accent'))
+            }
+            .layoutWeight(1)
+            .height(44)
+            .borderRadius(Layout.R_CONTROL)
+            .backgroundColor(this.danger ? $r('app.color.danger_solid') : $r('app.color.accent_solid'))
+            .accessibilityText(this.confirmText)
+            .onClick(() => {
+              this.onConfirm();
+            })
+          }
+          .width('100%')
+          .margin({ top: Layout.S4 })
+        }
+        .width('86%')
+        .constraintSize({ maxWidth: 380 })
+        .padding(Layout.S24)
+        .borderRadius(Layout.R_CARD)
+        .backgroundColor($r('app.color.bg_card'))
+        .shadow({ radius: 28, color: '#33000000', offsetX: 0, offsetY: 8 })
+        .alignItems(HorizontalAlign.Start)
+        .onClick(() => {})
+      }
+    }
+    .width('100%')
+    .height('100%')
     .hitTestBehavior(HitTestMode.None)
   }
 }

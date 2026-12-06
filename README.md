@@ -1,164 +1,78 @@
-# 时光倒数 Moment Countdown
+# 时光倒数 Moment Countdown（v1.1.0）
 
-> **所属系列**：时光 MOMENT（生活记录与大众创作）
-> **产品定位**：无开屏广告的纯血鸿蒙原生倒数日 / 纪念日工具
-> **商业模式**：基础永久免费 + Pro 买断（建议 ¥12，无订阅、无自动续费）
-> **运行模式**：单机优先、无账号、无自建服务器、数据完全归属用户
-> **开发优先级**：第 1 款（轻骑兵，目标 2 周完成上架，抢占考研 → 跨年 → 春节 → 情人节流量窗口）
-
----
-
-## 1. 产品背景与核心卖点
-
-- **市场机会**：国民级倒数日品类在纯血鸿蒙生态存在明显供给真空，原厂竞品长期因开屏广告、弹窗广告和订阅制引发大量差评。
-- **核心卖点**：
-  1. **永久无开屏/弹窗广告**：打开即看天数，零打扰。
-  2. **完整中国农历支持**：支持农历生日、传统节日、农历周年自动推算。
-  3. **高颜值鸿蒙桌面服务卡片**：免费提供 4 套精致基础样式，把桌面卡片做成留存与口碑核心。
-  4. **单机本地优先**：支持离线使用与一键本地备份/恢复，无停服丢失数据风险。
-  5. **一次性买断**：¥12 买断解锁全部高级皮肤与未来更新，拒绝订阅套路。
+> **所属系列**：时光 MOMENT（生活记录与效率工具）
+> **包名与版本**：`tech.zhongbei.momentcountdown` · `v1.1.0`（`versionCode: 1001000`）
+> **产品定位**：无开屏广告的纯血鸿蒙（HarmonyOS NEXT）原生倒数日、纪念日与公农历时间工具
+> **商业模式**：基础功能永久免费 + Pro 一次性买断（`moment_pro_lifetime`，无订阅、无自动续费）
+> **运行模式**：单机本地优先、免注册即用、零广告/零统计 SDK、支持标准 `.ics` 与自备 WebDAV 同步
 
 ---
 
-## 2. 功能需求清单
+## 1. 核心特性（v1.1.0 对标行业标杆完整版）
 
-### P0（v1.0 上架必需）
-- **事件管理（CRUD）**
-  - 支持「倒数日（距离某天还有 N 天）」与「正数日（已经过去 / 在一起第 N 天）」。
-  - 支持公历与农历双向切换输入；农历周年按农历日期逐年自动换算（含闰月兜底规则）。
-  - 支持重复周期：不重复、每周、每月、每年。
-  - 支持预设分类（生活、工作、考试、恋爱、生日）与自定义分类标签。
-  - 支持事件置顶、归档、拖拽排序、关键词搜索与分类筛选。
-- **首页与详情页**
-  - 首页包含：顶部搜索栏 + 分类筛选条 + 置顶大卡区 + 列表区 + 新建悬浮按钮。
-  - 详情页包含：全屏沉浸式背景 + 超大号天数字体 + 目标日期与星期 + 进度条（如年度/倒计时进度）+ 编辑 / 分享海报 / 一键添加桌面卡片引导。
-- **鸿蒙桌面服务卡片（Form Kit）**
-  - 提供 3 种尺寸：`1x2`（极简纯数字）、`2x2`（标准卡片：标题+天数+日期）、`2x4`（带背景皮肤/双事件展示）。
-  - 免费内置 4 套高审美基础样式（极简白、深空黑、暖纸米、柔和渐变）。
-  - 支持卡片每日 `00:05` 自动定时刷新，编辑事件后主动触发 `updateForm` 即时更新。
-- **代理提醒通知**
-  - 基于 `@ohos.reminderAgentManager` 实现系统级离线提醒。
-  - 支持当天提醒及提前 1 / 3 / 7 / 30 天多选提醒，可自定义提醒时间点。
-- **海报分享**
-  - 详情页通过 Canvas 本地绘制高清纪念日海报（含天数、标题、日期、背景），支持保存到相册或调用系统分享。
-- **数据自主与设置**
-  - 支持将全部事件一键导出为 JSON 文件到本机目录，以及从备份文件一键导入恢复。
-  - Pro 买断购买与恢复购买入口、提醒总开关、应用内评分引导、隐私政策与关于页。
-
-### P1（v1.0 冲榜增强 / v1.1 快速迭代）
-- **皮肤与主题系统**：内置 8–12 套高颜值高级卡片皮肤（节气、胶片、手账纸感、莫兰迪等）+ 支持自定义相册照片作为卡片背景（带自动遮罩保证文字可读性）。
-- **节日模板库**：内置常见节点快捷添加（考研、高考、春节、元旦、情人节、发薪日等）。
-- **一多适配**：适配手机、折叠屏与平板双栏浏览。
-
-### P2（后续规划）
-- **小艺意图直达**：支持语音查询“离考研还有几天”直达详情页。
-- **手表端轻卡片**：HarmonyOS 穿戴设备表盘/卡片联动。
+1. **列表 ⇄ 倒数月历双视图**：首页顶栏一键切换封面列表与倒数月历。月历遵循周一/周日起始偏好，同屏呈现公历、农历、二十四节气、传统/公历节日及当月事件彩色圆点，点击任意日期即可查看当天事件或一键在该日新建日子。
+2. **倒数 / 正数 / 多天跨度事件（`endDate`）**：支持目标倒数、累计正数以及跨多天的考试周/旅行/假期。处于多天区间 `[targetDate..endDate]` 时，首页与详情页实时展示「`进行中 · 第 X / Y 天（还剩 Z 天结束）`」与跨度进度条。
+3. **精准离线农历与历法档案卡**：内置 1900–2100 香港天文台对照历表（支持闰月与腊月三十自动兜底），自动推算 **天干地支纪年、十二生肖（农历年分界）、十二星座与周岁 / 周年数**。
+4. **纪念里程碑与准备清单**：自动推算 100 天、520 天、1 周年、1000 天、1314 天、10000 天等 13 个里程碑及倒数冲刺节点，可一键存为新倒数日；每个日子可附带准备事项清单与备注。
+5. **时间工具箱（「工具」Tab）**：包含实时 **时光进度**（今日/本周/本月/本年）、**公农历日期计算器**（间隔年月日周拆解 + 前后 N 天推算）与 **二十四节气及传统节日速查**。
+6. **鸿蒙桌面服务卡片与快捷方式**：提供 `1×2`、`2×2`、`2×4` 三尺寸桌面卡片与多套免费皮肤；桌面长按图标直达「新建日子」「日期计算器」「桌面与封面皮肤」。
+7. **应用密码锁与开放数据互通**：内置本机加盐多轮 SHA-256 的 **4 位数字隐私密码锁**；支持明文 JSON 备份恢复、标准 **RFC 5545 `.ics` 日历文件**无权限导入导出、**`MCD1:` 分享口令**互传，以及可选 **自备 WebDAV 云同步**。
+8. **一多适配与高对比度视觉**：原生适配手机、折叠屏、平板与鸿蒙电脑（2in1 左侧栏 + 双栏分屏），浅色与深色双主题全量通过 WCAG 2.2 对比度自动化审计。
 
 ---
 
-## 3. 信息架构与页面结构
+## 2. 工程目录结构
 
 ```text
-时光倒数
-├── 首页（事件列表）
-│   ├── 顶部：搜索框 + 分类 Chips
-│   ├── 置顶区（大字横向高亮卡）
-│   ├── 列表区（天数大字 + 标题 + 公/农历日期 + 分类色条）
-│   └── FAB：+ 新建事件
-├── 新建 / 编辑页
-│   └── 标题 / 倒数↔正数 / 日期（公历↔农历）/ 重复 / 分类 / 提醒 / 封面颜色与 Emoji / 皮肤预览
-├── 事件详情页
-│   └── 背景全屏卡片 + 超大天数 / 编辑 / 分享海报 / 加到桌面卡片
-├── 皮肤商店页
-│   └── 免费基础皮肤区 / Pro 高级皮肤预览区 / 自定义相册背景
-└── 设置页
-    └── Pro 买断与恢复 / 本地导出与导入备份 / 默认提醒设置 / 评价与反馈 / 隐私政策
-服务卡片（Form Kit）
-├── 1x2 极简数字卡
-├── 2x2 标准单事件卡
-└── 2x4 视觉背景卡
+moment-countdown/
+├── AppScope/                         # 全局包名、版本号 (1.1.0 / 1001000) 与应用名资源
+├── entry/src/main/ets/
+│   ├── common/                       # 常量 (AppConstants)、类型 (CoreTypes)、一多尺规 (Layout)、主题管理
+│   ├── model/                        # 纯 TS 零依赖核心算法（宿主机与设备共用）：
+│   │   ├── LunarCore.ts              # 1900–2100 农历历表与公农历双向换算
+│   │   ├── DateCore.ts               # 重复规则、多天跨度状态、月历网格事件投影、时光进度与日期计算器
+│   │   ├── AlmanacInfo.ts            # 天干地支、十二生肖、十二星座与周岁/周年推算
+│   │   ├── SolarTerms.ts             # 二十四节气天文定气算法与传统/公历节日库
+│   │   ├── Milestones.ts             # 13 项纪念里程碑与 7 项倒数关键节点推算
+│   │   ├── PinLock.ts                # 4 位隐私密码锁纯 TS 加盐多轮 SHA-256 校验
+│   │   ├── IcsCodec.ts               # RFC 5545 .ics 日历编解码（含多天 DTEND 与 VALARM）
+│   │   ├── ShareCode.ts              # MCD1: Base64URL 分享口令编解码
+│   │   ├── SyncProtocol.ts           # WebDAV Basic Auth 与时间戳智能合并
+│   │   ├── Covers.ets                # 封面与桌面卡片皮肤目录
+│   │   └── Templates.ets             # 场景模板库
+│   ├── data/                         # SQLite 数据库 (EventDatabase 含无损迁移)、全局状态 (AppStore)、表单
+│   ├── services/                     # 桌面卡片同步、系统代理提醒、海报渲染、备份/.ics Picker、IAP、WebDAV
+│   ├── components/                   # 通用 UI、封面绘制器、倒数月历 (EventCalendarGrid)、密码锁遮罩 (PinLockOverlay)
+│   ├── views/                        # 四大主视图：HomeView / ToolsView / SkinsView / MeView
+│   ├── pages/                        # 路由页：Index / EventDetailPage / EventEditPage / ArchivePage / ProStorePage / LegalDocPage
+│   └── widget/                       # Form Kit 1x2 / 2x2 / 2x4 桌面服务卡片
+├── tests/                            # 宿主机极速 TypeScript 单元测试套件 (./tests/run.sh)
+├── entry/src/test/                   # DevEco Hypium 本地单元测试套件 (./scripts/test.sh)
+├── docs/                             # 上架文案 (STORE.md)、提交清单 (SUBMIT.md)、功能规格 (features.md)
+└── whatsnew/                         # 中英文版本更新说明 (zh-CN.txt / en-US.txt, ≤ 500 字)
 ```
 
 ---
 
-## 4. 本地数据模型设计
-
-存储采用 HarmonyOS `RelationalStore`（SQLite），卡片绑定关系单独建表维护 `formId -> eventId` 映射：
-
-```typescript
-export interface CountdownEvent {
-  id: string;                  // UUID
-  title: string;               // 事件标题
-  targetDate: string;          // ISO 公历日期 YYYY-MM-DD（农历输入时换算为最近一次公历日期）
-  isLunar: boolean;            // 是否农历事件
-  lunarYear?: number;          // 农历年（可选，用于记录起始年份）
-  lunarMonth?: number;         // 农历月 1-12
-  lunarDay?: number;           // 农历日 1-30
-  isLeapMonth?: boolean;       // 是否闰月
-  direction: 'down' | 'up';    // down: 倒数日 | up: 正数日
-  repeat: 'none' | 'weekly' | 'monthly' | 'yearly';
-  category: string;            // 分类标识
-  pinned: boolean;             // 是否置顶
-  archived: boolean;           // 是否归档
-  icon: string;                // Emoji 或内置图标标识
-  themeColor: string;          // 主题色 Hex
-  skinId: string;              // 皮肤 ID
-  customBgPath?: string;       // 沙盒内自定义背景图路径
-  remindDays: number[];        // 提前提醒天数，如 [0, 1, 7]
-  remindTime: string;          // 提醒时间 HH:mm，如 "09:00"
-  createdAt: number;
-  updatedAt: number;
-}
-```
-
----
-
-## 5. 商业化设计（基础免费 + Pro 买断）
-
-| 档位 | 包含权益 | 定价策略 |
-| :--- | :--- | :--- |
-| **免费版** | 不限事件数量、公农历完整功能、全部提醒、4 套基础桌面卡片样式、海报分享、本地备份导出、**永久无开屏/弹窗广告** | ¥0 |
-| **Pro 永久买断** | 解锁全部高级卡片皮肤、自定义相册背景、高级分享海报模板、全部未来新增皮肤与样式 | **¥12**（首发可限时 ¥6 冲榜，华为 IAP Kit 非消耗型，同一华为账号多端恢复） |
-
----
-
-## 6. 技术要点与底座复用
-
-- **工程形态**：单 `entry` 模块，内部按 `data / services / model / components / views / pages / widget` 分层；
-  设置页、数据层、卡片层保持无页面依赖，后续抽 `core-*` HAR 时可直接搬。
-- **关键技术点**：
-  - **农历算法**：内置纯离线 1900–2100 农历历表，无任何网络依赖；单元测试覆盖闰月、腊月三十与逐农历年往返。
-  - **封面零图片**：24 款基础 + 16 款插画 + 4 款系列封面全部由 `CoverPainter` 代码绘制（渐变 + 矢量场景），
-    安装包不背素材，飞行模式与桌面卡片进程同样可用。
-  - **包体**：debug HAP 约 2.3MB，无第三方 SDK。
-  - **最小权限原则**：只申请网络（仅 IAP）和代理提醒；相册封面走系统安全选择器，不申请相册权限。
-
----
-
-## 7. 开发、验收与上架
+## 3. 构建、测试与发布前验证门禁
 
 ```bash
-./scripts/build.sh          # debug HAP → entry/build/default/outputs/default/entry-default-unsigned.hap
-./scripts/build.sh release  # release HAP（签名由 AGC 证书负责）
-./scripts/build.sh clean    # 清理后重建
-./scripts/test.sh           # 17 条日期 / 农历 / 排序单元测试
-EMU=<target> DENSITY=3 python3 scripts/ui_audit.py  # 越界 / 裁切 / 小触控 / 重叠检查
-./scripts/export-store-assets.sh  # 商店截图导出到 store-screenshots/export/
+# 1. 宿主机纯 TS 逻辑单测（日期、农历、节气、月历投影、多天 endDate、干支生肖星座、PIN 锁、.ics/口令/WebDAV）
+./tests/run.sh
 
-export PATH="/Applications/DevEco-Studio.app/Contents/sdk/default/openharmony/toolchains:$PATH"
-hdc -t <target> install -r entry/build/default/outputs/default/entry-default-unsigned.hap
-EMU=<target> python3 scripts/emu.py shot home   # 截图 / dump / tap / swipe / log 走查
+# 2. DevEco Hypium 本地单元测试
+./scripts/test.sh
+
+# 3. WCAG 2.2 浅色 / 深色无障碍对比度门禁（要求 0 失败）
+./scripts/audit-contrast.sh
+
+# 4. 命令行构建 Debug 与 Release HAP
+./scripts/build.sh debug
+./scripts/build.sh release
+
+# 5. 导出商店截图资产
+./scripts/export-store-assets.sh
 ```
 
-**已完成**：构建通过、单元测试 17/17、模拟器飞行模式下冷启动与新建落库、三尺寸卡片真实渲染、详情页状态栏跟随封面。
-**待人工**：AGC 证书与签名、商品创建、AGC 填写法务链接、APP 备案、真机复测——逐项见 [docs/SUBMIT.md](docs/SUBMIT.md)。
-商店文案、权限口径与截图清单见 [docs/STORE.md](docs/STORE.md)。
-
-### 视觉约定（改 UI 前先读）
-
-- **图像 / 动画优先**：能用封面、图标或动效表达的不放说明文字；空状态用 4 张模板封面，加桌面引导用「卡片滑入桌面」的循环演示，不再写三步说明。
-- **入口不重复**：新建只留 FAB；归档只在「我的 → 数据」；主题色只在「我的 → 偏好」；面板的关闭统一用下拉 / 点遮罩，不再额外放「关闭」按钮。
-- **间距与圆角**：间距只用 `4 / 8 / 12 / 16 / 24 / 32`（`Layout.S4…S32`）；圆角只用 `12`（控件）/ `20`（卡片）/ `99`（胶囊）。
-- **不放 emoji 图标**：分类、模板、按钮、标题里的 emoji 全部去掉；图标用 `sys.symbol` 或内置 SVG，封面里的 emoji 水印属于画面内容，保留。
-- **原生交互**：按钮一律 `Button`（带按压反馈与无障碍文案）；开关、复选框、日期 / 时间选择器用系统组件；半屏面板因为是分栏适配需要才自制，动效与留白跟系统一致。
-- **数字**：所有天数、进度加 `fontFeature('"tnum" on')`，避免跳动；天数与单位同一基线。
+- 完整商店文案、AGC 关键词、审核员备注模板与重名应急改名指南见 [docs/STORE.md](docs/STORE.md)。
+- 逐项提审核对清单见 [docs/SUBMIT.md](docs/SUBMIT.md)，详细功能与页面状态定义见 [docs/features.md](docs/features.md)。

@@ -102,7 +102,7 @@ const BASE_COVERS: CoverSpec[] = [
   base('b_exam_ink', '墨蓝', 'exam', '🎓', 'light', ['#27364F', '#15202F'], [ring(78, 28, 0.46, W15)]),
   // 纪念
   base('b_love_rose', '心动', 'love', '💕', 'light', ['#CC3D69', '#B82A55'], [blob(80, 30, 0.29, W25)]),
-  base('b_love_blush', '粉雾', 'love', '🌸', 'dark', ['#FF8FB4', '#E85D8A'], [blob(22, 78, 0.32, 'rgba(255,255,255,0.5)')]),
+  base('b_love_blush', '粉雾', 'love', '🌸', 'dark', ['#FFB8CF', '#F598B8'], [blob(22, 78, 0.32, 'rgba(255,255,255,0.5)')]),
   base('b_love_plum', '玫瑰', 'love', '🌹', 'light', ['#8E2A55', '#5E1636'], [blob(82, 26, 0.26, 'rgba(255,179,199,0.3)')]),
   // 生日
   base('b_bday_cream', '奶油', 'bday', '🎂', 'dark', ['#FFD9A8', '#FFB3C7'], [blob(20, 80, 0.21, 'rgba(255,255,255,0.5)')]),
@@ -110,7 +110,7 @@ const BASE_COVERS: CoverSpec[] = [
   base('b_bday_mint', '薄荷', 'bday', '🎁', 'dark', ['#B9E8D2', '#7CCBB0'], [ring(76, 30, 0.42, 'rgba(255,255,255,0.6)')]),
   // 节日
   base('b_fest_crimson', '喜庆', 'fest', '🧧', 'light', ['#D93A41', '#A81820'], [blob(85, 25, 0.25, 'rgba(255,211,110,0.4)')]),
-  base('b_fest_gold', '灯笼', 'fest', '🏮', 'light', ['#E8452C', '#B3201C'], [stripe('rgba(255,211,110,0.22)')]),
+  base('b_fest_gold', '灯笼', 'fest', '🏮', 'light', ['#C9341E', '#9E1A16'], [stripe('rgba(255,211,110,0.22)')]),
   base('b_fest_pine', '松绿', 'fest', '🎄', 'light', ['#1F6B4A', '#0F3F2C'],
     [dot(22, 26, 0.025, 'rgba(255,211,110,0.5)'), dot(70, 18, 0.02, 'rgba(255,211,110,0.4)'), dot(84, 60, 0.028, 'rgba(255,211,110,0.5)')]),
   // 工作
@@ -119,14 +119,14 @@ const BASE_COVERS: CoverSpec[] = [
   base('b_work_teal', '海蓝', 'work', '📈', 'light', ['#1F7A8C', '#14596A'], [ring(20, 80, 0.5, W15)]),
   // 旅行
   base('b_trip_sky', '晴空', 'trip', '✈️', 'light', ['#2872BD', '#245FA3'], [blob(30, 30, 0.29, 'rgba(255,255,255,0.7)')]),
-  base('b_trip_sea', '海风', 'trip', '🌊', 'light', ['#2AA6C4', '#1B7FA8'], [stripe('rgba(255,255,255,0.14)')]),
+  base('b_trip_sea', '海风', 'trip', '🌊', 'light', ['#186E87', '#104E66'], [stripe('rgba(255,255,255,0.14)')]),
   base('b_trip_dusk', '远山', 'trip', '🗺️', 'light', ['#3F6FB5', '#7A5FB0'], [blob(78, 24, 0.24, 'rgba(255,217,168,0.3)')]),
   // 生活
   base('b_life_sage', '鼠尾草', 'life', '🏠', 'dark', ['#C9D8B8', '#9DB88A'], [ring(24, 78, 0.4, 'rgba(255,255,255,0.5)')]),
   base('b_life_oat', '燕麦', 'life', '🪴', 'dark', ['#EBDCC8', '#D8C2A6'], [stripe('rgba(255,255,255,0.3)')]),
-  base('b_life_terra', '陶土', 'life', '☕', 'light', ['#BF5F3F', '#8F4128'], [blob(80, 26, 0.3, W15)]),
+  base('b_life_terra', '陶土', 'life', '☕', 'light', ['#AD4E2F', '#82361E'], [blob(80, 26, 0.3, W15)]),
   // 目标
-  base('b_goal_mint', '青柠', 'goal', '🎯', 'dark', ['#7ED6A0', '#3E9E63'], [ring(76, 28, 0.38, 'rgba(255,255,255,0.4)')]),
+  base('b_goal_mint', '青柠', 'goal', '🎯', 'dark', ['#9EE3B8', '#78CE9A'], [ring(76, 28, 0.38, 'rgba(255,255,255,0.4)')]),
   base('b_goal_field', '麦田', 'goal', '🏆', 'dark', ['#F2C94C', '#D9A32E'], [stripe('rgba(255,255,255,0.2)')]),
   base('b_goal_deep', '深海', 'goal', '🚀', 'light', ['#234E70', '#10293F'],
     [dot(24, 24, 0.02, W25), dot(66, 16, 0.015, W15), dot(82, 44, 0.022, W25)])
@@ -135,27 +135,27 @@ const BASE_COVERS: CoverSpec[] = [
 const ILLUSTRATION_COVERS: CoverSpec[] = [
   illus('i_exam_desk', '夜空书桌', 'exam', '📚', 'light', ['#3B4FD9', '#7C4FD6'], 'desk', false),
   illus('i_exam_books', '书山', 'exam', '📖', 'light', ['#1F2A6B', '#4A3FA5'], 'books', true),
-  illus('i_love_heart', '粉色心动', 'love', '💕', 'light', ['#E2457A', '#B02457'], 'heart', false),
-  illus('i_love_letter', '情书', 'love', '💌', 'dark', ['#FF9EBB', '#F0679A'], 'letter', true),
+  illus('i_love_heart', '粉色心动', 'love', '💕', 'light', ['#C93264', '#9A1D48'], 'heart', false),
+  illus('i_love_letter', '情书', 'love', '💌', 'dark', ['#FF9EBB', '#F585AC'], 'letter', true),
   illus('i_bday_cake', '生日蛋糕', 'bday', '🎂', 'dark', ['#FFC9A3', '#FF8FA3'], 'cake', false),
-  illus('i_bday_gift', '礼物', 'bday', '🎁', 'light', ['#6C7BF0', '#4A55C8'], 'gift', true),
+  illus('i_bday_gift', '礼物', 'bday', '🎁', 'light', ['#4F5FD4', '#3943A8'], 'gift', true),
   illus('i_fest_lantern', '红灯笼', 'fest', '🧧', 'light', ['#D93A41', '#8E1218'], 'lantern', false),
   illus('i_fest_moon', '满月', 'fest', '🥮', 'light', ['#1B2A5E', '#3D2E7A'], 'moon', true),
   illus('i_work_payday', '发薪日', 'work', '💰', 'dark', ['#F5C84B', '#E09A2B'], 'payday', true),
   illus('i_work_coffee', '咖啡', 'work', '☕', 'light', ['#6B4F3A', '#43301F'], 'coffee', true),
-  illus('i_trip_cloud', '云端旅行', 'trip', '✈️', 'light', ['#3D8BD4', '#1F5FA8'], 'plane', true),
-  illus('i_trip_mountain', '山与路', 'trip', '🏔️', 'light', ['#2F7D6B', '#174F45'], 'mountain', true),
+  illus('i_trip_cloud', '云端旅行', 'trip', '✈️', 'light', ['#256AB0', '#184A87'], 'plane', true),
+  illus('i_trip_mountain', '山与路', 'trip', '🏔️', 'light', ['#2A6F5F', '#174F45'], 'mountain', true),
   illus('i_life_window', '窗边', 'life', '🪴', 'dark', ['#F2C9A0', '#E39A6B'], 'window', true),
-  illus('i_life_tea', '一杯茶', 'life', '🍵', 'dark', ['#8FAE9A', '#5C7D69'], 'tea', true),
-  illus('i_goal_flag', '登顶', 'goal', '🏅', 'light', ['#3E9E63', '#1F6B45'], 'flag', true),
-  illus('i_goal_target', '靶心', 'goal', '🎯', 'light', ['#E5533D', '#A82A22'], 'target', true)
+  illus('i_life_tea', '一杯茶', 'life', '🍵', 'dark', ['#CBE0D0', '#A7C5B0'], 'tea', true),
+  illus('i_goal_flag', '登顶', 'goal', '🏅', 'light', ['#297848', '#1A5434'], 'flag', true),
+  illus('i_goal_target', '靶心', 'goal', '🎯', 'light', ['#C73C28', '#96221B'], 'target', true)
 ];
 
 const SERIES_COVERS: CoverSpec[] = [
   illus('s_night_galaxy', '星夜 · 银河', 'any', '✨', 'light', ['#0E1230', '#2B1E5C'], 'galaxy', true),
   illus('s_night_meteor', '星夜 · 流星', 'any', '🌠', 'light', ['#101736', '#241650'], 'meteor', true),
-  illus('s_mag_autumn', '杂志 · 秋', 'any', '🍂', 'dark', ['#B8A488', '#7D6A52'], 'paper', true),
-  illus('s_mag_field', '杂志 · 山野', 'any', '⛰️', 'dark', ['#8FAE9A', '#5C7D69'], 'paper', true)
+  illus('s_mag_autumn', '杂志 · 秋', 'any', '🍂', 'dark', ['#DFCDBA', '#C4AE94'], 'paper', true),
+  illus('s_mag_field', '杂志 · 山野', 'any', '⛰️', 'dark', ['#C8DEC9', '#A8C4AC'], 'paper', true)
 ];
 
 export const PHOTO_COVER: CoverSpec = {
@@ -237,7 +237,7 @@ export const CARD_SKINS: CardSkin[] = [
   { id: 'skin_white', name: '极简白', pro: false, kind: 'solid', coverId: '', colors: ['#FFFFFF', '#FFFFFF'], fg: 'dark', sampleCoverId: 'b_exam_night' },
   { id: 'skin_black', name: '深空黑', pro: false, kind: 'solid', coverId: '', colors: ['#1B1B20', '#101014'], fg: 'light', sampleCoverId: 'b_exam_night' },
   { id: 'skin_paper', name: '暖纸米', pro: false, kind: 'solid', coverId: '', colors: ['#F4EAD8', '#E9DAC2'], fg: 'dark', sampleCoverId: 'b_exam_night' },
-  { id: 'skin_gradient', name: '柔和渐变', pro: false, kind: 'gradient', coverId: '', colors: ['#F08F5A', '#D9552A'], fg: 'light', sampleCoverId: 'b_exam_night' },
+  { id: 'skin_gradient', name: '柔和渐变', pro: false, kind: 'gradient', coverId: '', colors: ['#BD471B', '#8F310E'], fg: 'light', sampleCoverId: 'b_exam_night' },
   { id: 'skin_night', name: '星夜', pro: true, kind: 'cover', coverId: 's_night_galaxy', colors: [], fg: 'light', sampleCoverId: 's_night_galaxy' },
   { id: 'skin_mag', name: '杂志', pro: true, kind: 'cover', coverId: 's_mag_autumn', colors: [], fg: 'dark', sampleCoverId: 's_mag_autumn' },
   { id: 'skin_spring', name: '新春', pro: true, kind: 'cover', coverId: 'b_fest_gold', colors: [], fg: 'light', sampleCoverId: 'b_fest_gold' }

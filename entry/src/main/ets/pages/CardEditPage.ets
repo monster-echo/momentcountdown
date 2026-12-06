@@ -89,8 +89,8 @@ struct CardEditPage {
       if (this.binding.dimension === 1) {
         CardFace1x2({
           hasData: this.payload().hasData, title: this.payload().title, numberText: this.payload().numberText,
-          unitText: this.payload().unitText, emoji: this.payload().emoji, accentHex: this.payload().accentHex,
-          eventId: '', interactive: false
+          unitText: this.payload().unitText, emoji: this.payload().emoji, categoryId: this.payload().categoryId,
+          accentHex: this.payload().accentHex, eventId: '', interactive: false
         })
           .width('100%')
           .height(56)
@@ -99,8 +99,9 @@ struct CardEditPage {
           hasData: this.payload().hasData, title: this.payload().title, caption: this.payload().caption,
           numberText: this.payload().numberText, unitText: this.payload().unitText, dateText: this.payload().dateText,
           subText: this.payload().subText, coverId: this.payload().coverId, muted: this.payload().muted,
-          eventId: '', hasSecond: this.payload().hasSecond, title2: this.payload().title2,
-          number2: this.payload().number2, date2: this.payload().date2, sub2: this.payload().sub2, eventId2: '',
+          eventId: '', hasSecond: this.payload().hasSecond, caption2: this.payload().caption2,
+          title2: this.payload().title2, number2: this.payload().number2, unit2: this.payload().unit2,
+          date2: this.payload().date2, sub2: this.payload().sub2, eventId2: '',
           muted2: this.payload().muted2, skinKind: this.payload().skinKind, skinCoverId: this.payload().skinCoverId,
           skinColorA: this.payload().skinColorA, skinColorB: this.payload().skinColorB, skinInk: this.payload().skinInk,
           interactive: false
@@ -130,7 +131,11 @@ struct CardEditPage {
   eventRow(event: CountdownEvent, selected: boolean, slot: string) {
     Row({ space: 12 }) {
       Stack() {
-        CoverSurface({ coverId: event.coverId, muted: false })
+        CoverSurface({
+          coverId: event.coverId,
+          muted: false,
+          photoPath: event.coverId === 'photo' ? event.customBgPath : ''
+        })
       }
       .width(44)
       .height(44)

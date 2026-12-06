@@ -1,4 +1,4 @@
-import { AppSettings, CountdownEvent, EventDirection, EventRepeat } from '../common/Types';
+import { AppSettings, ChecklistItem, CountdownEvent, EventDirection, EventRepeat } from '../common/Types';
 import { emptyEvent } from './EventDatabase';
 import { computeView, formatDisplayDate, parseDate, todayLocal } from '../model/DateCalc';
 import { EventView } from '../common/Types';
@@ -15,6 +15,8 @@ export class EventForm {
   @Trace title: string = '';
   /** 公历日期 YYYY-MM-DD：倒数日的目标日 / 正数日的起始日 */
   @Trace targetDate: string = '';
+  /** 可选多天跨度结束日 YYYY-MM-DD（空串表示单日事件） */
+  @Trace endDate: string = '';
   @Trace isLunar: boolean = false;
   @Trace lunarYear: number = 0;
   @Trace lunarMonth: number = 0;
@@ -29,6 +31,7 @@ export class EventForm {
   @Trace remindTime: string = '09:00';
   @Trace pinned: boolean = false;
   @Trace note: string = '';
+  @Trace checklist: ChecklistItem[] = [];
   @Trace createdAt: number = 0;
   @Trace sortOrder: number = 0;
   /** 编辑已有日子时为 true */
@@ -59,6 +62,7 @@ export class EventForm {
     form.id = event.id;
     form.title = event.title;
     form.targetDate = event.targetDate;
+    form.endDate = event.endDate || '';
     form.isLunar = event.isLunar;
     form.lunarYear = event.lunarYear;
     form.lunarMonth = event.lunarMonth;
@@ -73,6 +77,9 @@ export class EventForm {
     form.remindTime = event.remindTime;
     form.pinned = event.pinned;
     form.note = event.note;
+    form.checklist = event.checklist ? event.checklist.map((item: ChecklistItem): ChecklistItem => {
+      return { id: item.id, text: item.text, done: item.done };
+    }) : [];
     form.createdAt = event.createdAt;
     form.sortOrder = event.sortOrder;
     form.editing = true;
@@ -84,6 +91,7 @@ export class EventForm {
     event.id = this.id;
     event.title = this.title.trim();
     event.targetDate = this.targetDate;
+    event.endDate = this.repeat === 'none' && this.endDate && this.endDate >= this.targetDate ? this.endDate : '';
     event.isLunar = this.isLunar;
     event.lunarYear = this.lunarYear;
     event.lunarMonth = this.lunarMonth;
@@ -99,6 +107,9 @@ export class EventForm {
     event.remindDays = this.remindDays.slice();
     event.remindTime = this.remindTime;
     event.note = this.note;
+    event.checklist = this.checklist.map((item: ChecklistItem): ChecklistItem => {
+      return { id: item.id, text: item.text, done: item.done };
+    });
     event.createdAt = this.createdAt > 0 ? this.createdAt : Date.now();
     event.updatedAt = Date.now();
     event.sortOrder = this.sortOrder;
@@ -116,7 +127,34 @@ export class EventForm {
   applySolarDate(year: number, month: number, day: number): void {
     const date: SolarDate = { year: year, month: month, day: day };
     this.targetDate = EventForm.fromDate(date);
+    if (this.endDate && this.endDate < this.targetDate) {
+      this.endDate = this.targetDate;
+    }
     this.syncLunarFromDate();
+  }
+
+  /** 开启或关闭多天跨度结束日期（默认 +2 天共 3 天，自动切换为不重复）。 */
+  setEndDateEnabled(enabled: boolean): void {
+    if (!enabled) {
+      this.endDate = '';
+      return;
+    }
+    this.repeat = 'none';
+    const start: SolarDate = parseDate(this.targetDate);
+    const defaultEnd: SolarDate = fromDayNumber(toDayNumber(start) + 2);
+    this.endDate = EventForm.fromDate(defaultEnd);
+  }
+
+  applyEndDate(year: number, month: number, day: number): void {
+    const picked: string = EventForm.fromDate({ year: year, month: month, day: day });
+    this.endDate = picked < this.targetDate ? this.targetDate : picked;
+  }
+
+  spanDaysCount(): number {
+    if (!this.endDate || this.endDate < this.targetDate) {
+      return 1;
+    }
+    return toDayNumber(parseDate(this.endDate)) - toDayNumber(parseDate(this.targetDate)) + 1;
   }
 
   /** 公历 ↔ 农历切换：日期本身不变，只是记录方式变了。 */
@@ -142,6 +180,9 @@ export class EventForm {
   /** 日期行右侧的文字：2026-12-20 · 公历 / 2027-02-06 · 农历 正月初一 */
   dateLabel(): string {
     const date: SolarDate = parseDate(this.targetDate);
+    if (this.repeat === 'none' && this.endDate && this.endDate >= this.targetDate && this.spanDaysCount() > 1) {
+      return `${this.targetDate} — ${this.endDate} · 共 ${this.spanDaysCount()} 天`;
+    }
     const lunarText: string = this.isLunar
       ? ` · 农历 ${lunarDateText({ year: this.lunarYear, month: this.lunarMonth, day: this.lunarDay, isLeap: this.isLeapMonth })}`
       : ' · 公历';

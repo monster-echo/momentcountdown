@@ -38,6 +38,8 @@ export default class EntryAbility extends UIAbility {
       this.store.requestNav('event', eventId);
     } else if (menuCode === 'skins') {
       this.store.requestNav('skins');
+    } else if (menuCode === 'tools') {
+      this.store.requestNav('tools');
     }
   }
 

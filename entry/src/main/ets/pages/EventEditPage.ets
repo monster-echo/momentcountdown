@@ -6,7 +6,7 @@ import { Category, EventRepeat, EventView } from '../common/Types';
 import { AppStore } from '../data/AppStore';
 import { EventForm } from '../data/EventForm';
 import {
-  BottomSheet, ChevronHint, Chip, confirmDialog, FieldRow, GhostButton, GroupCard, IconCircleButton,
+  BottomSheet, ChevronHint, Chip, ConfirmOverlay, FieldRow, GhostButton, GroupCard, IconCircleButton,
   PermissionExplain, PrimaryButton, ProBadge, RowDivider, Segmented, toast
 } from '../components/Ui';
 import { EventCover, EventText } from '../components/EventCards';
@@ -28,6 +28,7 @@ const REPEAT_VALUES: EventRepeat[] = ['none', 'weekly', 'monthly', 'yearly'];
 export struct EventEditPage {
   @Param eventId: string = '';
   @Param templateId: string = '';
+  @Param initialDate: string = '';
   @Local store: AppStore = AppStore.getInstance();
   @Local form: EventForm = new EventForm();
   @Local dirty: boolean = false;
@@ -38,6 +39,12 @@ export struct EventEditPage {
   @Local showProSheet: boolean = false;
   @Local proSheetText: string = '';
   @Local showPermission: boolean = false;
+  @Local showTimeSheet: boolean = false;
+  @Local pickerInitial: Date = new Date(2000, 0, 1, 9, 0);
+  @Local pickedHour: number = 9;
+  @Local pickedMinute: number = 0;
+  /** '' | 'discard' | 'delete' */
+  @Local confirmKind: string = '';
   private pathStack: NavPathStack | null = null;
   @Local templateGroup: string = '';
 
@@ -54,6 +61,9 @@ export struct EventEditPage {
       this.form = EventForm.fresh(this.store.settings);
       if (this.templateId) {
         this.applyTemplate(this.templateId);
+      } else if (this.initialDate && /^\d{4}-\d{2}-\d{2}$/.test(this.initialDate)) {
+        const picked = parseDate(this.initialDate);
+        this.form.applySolarDate(picked.year, picked.month, picked.day);
       }
     }
     const groups: string[] = templateGroups();
@@ -80,15 +90,12 @@ export struct EventEditPage {
     this.dirty = true;
   }
 
-  /** 返回 true 表示已经拦截（有未保存改动，先弹确认）。 */
+  /** 返回 true 表示已经拦截（有未保存改动，先弹页内确认层）。 */
   private handleBack(): boolean {
     if (!this.dirty) {
       return false;
     }
-    confirmDialog(this.getUIContext(), '放弃修改？', '刚才的改动还没有保存', '放弃', true, () => {
-      this.dirty = false;
-      this.stack().pop();
-    });
+    this.confirmKind = 'discard';
     return true;
   }
 
@@ -107,19 +114,36 @@ export struct EventEditPage {
     DatePickerDialog.show(options);
   }
 
-  private pickTime(): void {
-    const parts: string[] = this.form.remindTime.split(':');
-    const options: TimePickerDialogOptions = {
-      selected: new Date(2000, 0, 1, Number(parts[0]) || 9, Number(parts[1]) || 0),
-      useMilitaryTime: true,
-      onAccept: (value: TimePickerResult) => {
-        const hour: number = value.hour ?? 9;
-        const minute: number = value.minute ?? 0;
-        this.form.remindTime = `${hour < 10 ? '0' : ''}${hour}:${minute < 10 ? '0' : ''}${minute}`;
+  private pickEndDate(): void {
+    const startSolar = parseDate(this.form.targetDate);
+    const currentEnd = parseDate(this.form.endDate || this.form.targetDate);
+    const options: DatePickerDialogOptions = {
+      selected: new Date(currentEnd.year, currentEnd.month - 1, currentEnd.day),
+      start: new Date(startSolar.year, startSolar.month - 1, startSolar.day),
+      end: new Date(2099, 11, 31),
+      lunar: false,
+      onDateAccept: (value: Date) => {
+        this.form.applyEndDate(value.getFullYear(), value.getMonth() + 1, value.getDate());
         this.dirty = true;
       }
     };
-    TimePickerDialog.show(options);
+    DatePickerDialog.show(options);
+  }
+
+  private pickTime(): void {
+    const parts: string[] = this.form.remindTime.split(':');
+    const hour: number = Number(parts[0]) || 9;
+    const minute: number = Number(parts[1]) || 0;
+    this.pickedHour = hour;
+    this.pickedMinute = minute;
+    this.pickerInitial = new Date(2000, 0, 1, hour, minute);
+    this.showTimeSheet = true;
+  }
+
+  private confirmRemindTime(): void {
+    this.form.remindTime = `${this.pickedHour < 10 ? '0' : ''}${this.pickedHour}:${this.pickedMinute < 10 ? '0' : ''}${this.pickedMinute}`;
+    this.dirty = true;
+    this.showTimeSheet = false;
   }
 
   /** 倒数日 + 不重复 + 目标日早于今天 → 提示改成正数日。 */
@@ -220,14 +244,22 @@ export struct EventEditPage {
   }
 
   private confirmDelete(): void {
-    confirmDialog(this.getUIContext(), '删除这个日子', `「${this.form.title}」及其提醒会一起删除，且无法恢复。`, '删除', true,
-      () => {
-        this.dirty = false;
-        this.store.deleteEvent(this.form.id).then(() => {
-          this.stack().pop();
-          toast(this.getUIContext(), '已删除');
-        }).catch(() => {});
-      });
+    this.confirmKind = 'delete';
+  }
+
+  private executeConfirm(): void {
+    const kind: string = this.confirmKind;
+    this.confirmKind = '';
+    if (kind === 'discard') {
+      this.dirty = false;
+      this.stack().pop();
+    } else if (kind === 'delete') {
+      this.dirty = false;
+      this.store.deleteEvent(this.form.id).then(() => {
+        this.stack().pop();
+        toast(this.getUIContext(), '已删除');
+      }).catch(() => {});
+    }
   }
 
   // ------------------------------------------------------------------ 各区块
@@ -422,6 +454,7 @@ export struct EventEditPage {
       .fontColor($r('app.color.ink_primary'))
       .placeholderColor($r('app.color.ink_secondary'))
       .placeholderFont({ size: 16 })
+      .caretColor(this.store.palette.accent)
       .backgroundColor(Color.Transparent)
       .padding({ left: 16, right: 16 })
       .maxLength(AppConstants.TITLE_LIMIT)
@@ -452,6 +485,43 @@ export struct EventEditPage {
       ChevronHint()
     }
     RowDivider({ inset: 70 })
+    Row({ space: 12 }) {
+      Column({ space: 2 }) {
+        Text('结束日期')
+          .fontSize(15)
+          .fontColor($r('app.color.ink_primary'))
+        Text('多天行程 / 考试周 / 假期')
+          .fontSize(12)
+          .fontColor($r('app.color.ink_secondary'))
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+
+      Toggle({ type: ToggleType.Switch, isOn: this.form.endDate !== '' })
+        .selectedColor(this.store.palette.accent)
+        .switchPointColor($r('app.color.bg_card'))
+        .accessibilityText('结束日期（多天行程、考试周、假期）')
+        .onChange((isOn: boolean) => {
+          this.form.setEndDateEnabled(isOn);
+          this.dirty = true;
+        })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 56 })
+    .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S8, bottom: Layout.S8 })
+    if (this.form.endDate !== '') {
+      RowDivider({ inset: 70 })
+      FieldRow({ label: '结束', onTap: () => this.pickEndDate() }) {
+        Blank()
+        Text(`${this.form.endDate}（共 ${this.form.spanDaysCount()} 天）`)
+          .fontSize(15)
+          .fontWeight(FontWeight.Medium)
+          .fontColor($r('app.color.accent_text'))
+          .fontFeature('"tnum" on')
+        ChevronHint()
+      }
+    }
+    RowDivider({ inset: 70 })
     FieldRow({ label: '历法' }) {
       Segmented({
         options: ['公历', '农历'],
@@ -469,7 +539,11 @@ export struct EventEditPage {
         options: this.form.isLunar ? ['不重复', '每年'] : REPEAT_OPTIONS,
         selected: this.form.isLunar ? (this.form.repeat === 'yearly' ? 1 : 0) : this.repeatIndex(),
         onSelect: (index: number) => {
-          this.form.repeat = this.form.isLunar ? (index === 1 ? 'yearly' : 'none') : REPEAT_VALUES[index];
+          const nextRepeat: EventRepeat = this.form.isLunar ? (index === 1 ? 'yearly' : 'none') : REPEAT_VALUES[index];
+          this.form.repeat = nextRepeat;
+          if (nextRepeat !== 'none' && this.form.endDate !== '') {
+            this.form.setEndDateEnabled(false);
+          }
           this.dirty = true;
         }
       })
@@ -523,6 +597,7 @@ export struct EventEditPage {
       .fontSize(15)
       .fontColor($r('app.color.ink_primary'))
       .placeholderColor($r('app.color.ink_secondary'))
+      .caretColor(this.store.palette.accent)
       .backgroundColor(Color.Transparent)
       .padding({ left: Layout.S16, right: Layout.S16, top: Layout.S16, bottom: Layout.S16 })
       .maxLength(AppConstants.NOTE_LIMIT)
@@ -563,14 +638,19 @@ export struct EventEditPage {
           .width(44)
           .flexShrink(0)
         Blank()
-        SymbolGlyph($r('sys.symbol.clock'))
-          .fontSize(14)
-          .fontColor([$r('app.color.ink_secondary')])
-        Text(this.form.remindTime)
-          .fontSize(15)
-          .fontWeight(FontWeight.Medium)
-          .fontColor($r('app.color.ink_primary'))
-          .onClick(() => this.pickTime())
+        Row({ space: 6 }) {
+          SymbolGlyph($r('sys.symbol.clock'))
+            .fontSize(14)
+            .fontColor([$r('app.color.ink_secondary')])
+          Text(this.form.remindTime)
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor($r('app.color.ink_primary'))
+          ChevronHint()
+        }
+        .height(44)
+        .alignItems(VerticalAlign.Center)
+        .onClick(() => this.pickTime())
       }
       .width('100%')
       Flex({ wrap: FlexWrap.Wrap, space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(8) } }) {
@@ -851,6 +931,36 @@ export struct EventEditPage {
         }) {
           this.proSheet()
         }
+
+        BottomSheet({
+          show: this.showTimeSheet,
+          title: '提醒时间',
+          panelHeight: 372,
+          bottomInset: Layout.useSidebar(this.store.currentBreakpoint) ? 0 : this.store.safeBottomVp,
+          floating: Layout.useSidebar(this.store.currentBreakpoint),
+          maxWidth: 480,
+          onClose: () => {
+            this.showTimeSheet = false;
+          }
+        }) {
+          this.timeSheet()
+        }
+
+        ConfirmOverlay({
+          show: this.confirmKind !== '',
+          title: this.confirmKind === 'delete' ? '删除这个日子？' : '放弃修改？',
+          message: this.confirmKind === 'delete'
+            ? `「${this.form.title || '未命名'}」及其提醒会一起删除，且无法恢复。`
+            : '刚才的改动还没有保存。',
+          confirmText: this.confirmKind === 'delete' ? '删除' : '放弃',
+          danger: true,
+          onConfirm: () => {
+            this.executeConfirm();
+          },
+          onCancel: () => {
+            this.confirmKind = '';
+          }
+        })
       }
       .width('100%')
       .height('100%')
@@ -862,15 +972,45 @@ export struct EventEditPage {
       this.pathStack = ctx.pathStack;
     })
     .onBackPressed(() => {
-      // 面板开着时先关面板，而不是退出页面
-      if (this.showCover || this.showProSheet || this.showPermission) {
+      if (this.confirmKind !== '') {
+        this.confirmKind = '';
+        return true;
+      }
+      if (this.showCover || this.showProSheet || this.showPermission || this.showTimeSheet) {
         this.showCover = false;
         this.showProSheet = false;
         this.showPermission = false;
+        this.showTimeSheet = false;
         return true;
       }
       return this.handleBack();
     })
+  }
+
+  @Builder
+  timeSheet() {
+    Column({ space: 4 }) {
+      TimePicker({ selected: this.pickerInitial })
+        .useMilitaryTime(true)
+        .loop(true)
+        .selectedTextStyle({ color: $r('app.color.ink_primary'), font: { size: 20, weight: FontWeight.Bold } })
+        .textStyle({ color: $r('app.color.ink_secondary'), font: { size: 18 } })
+        .disappearTextStyle({ color: $r('app.color.hint_text'), font: { size: 16 } })
+        .width('100%')
+        .height(256)
+        .onChange((value: TimePickerResult) => {
+          this.pickedHour = value.hour ?? 9;
+          this.pickedMinute = value.minute ?? 0;
+        })
+      PrimaryButton({
+        label: '确定',
+        onTap: () => {
+          this.confirmRemindTime();
+        }
+      })
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Center)
   }
 
   @Builder

@@ -48,6 +48,36 @@ function digitsFont(text: string, base: number): number {
   return base;
 }
 
+function isDarkInkHex(ink: string): boolean {
+  return ink === '#3A2A1E' || ink === '#2B231D';
+}
+
+/** 1×2 分类数字令牌：浅色/深色各自配置，保证白底与深底对比度均 ≥ 4.6:1。 */
+export function categoryColorResource(categoryId: string): Resource {
+  if (categoryId === 'exam') {
+    return $r('app.color.cat_exam');
+  }
+  if (categoryId === 'love') {
+    return $r('app.color.cat_love');
+  }
+  if (categoryId === 'bday') {
+    return $r('app.color.cat_bday');
+  }
+  if (categoryId === 'fest') {
+    return $r('app.color.cat_fest');
+  }
+  if (categoryId === 'work') {
+    return $r('app.color.cat_work');
+  }
+  if (categoryId === 'trip') {
+    return $r('app.color.cat_trip');
+  }
+  if (categoryId === 'goal') {
+    return $r('app.color.cat_goal');
+  }
+  return $r('app.color.cat_life');
+}
+
 /** 1×2：极简一行——分类 emoji、标题、彩色数字。 */
 @Component
 export struct CardFace1x2 {
@@ -56,7 +86,8 @@ export struct CardFace1x2 {
   @Prop numberText: string = '';
   @Prop unitText: string = '';
   @Prop emoji: string = '';
-  @Prop accentHex: string = '#4361EE';
+  @Prop categoryId: string = 'exam';
+  @Prop accentHex: string = '#3651D4';
   @Prop eventId: string = '';
   @Prop interactive: boolean = true;
 
@@ -78,10 +109,10 @@ export struct CardFace1x2 {
         Text(this.numberText)
           .fontSize(digitsFont(this.numberText, 24))
           .fontWeight(900)
-          .fontColor(this.accentHex)
+          .fontColor(categoryColorResource(this.categoryId))
           .fontFeature('"tnum" on')
           .maxLines(1)
-        if (this.unitText !== '') {
+        if (this.unitText !== '' && this.numberText !== '今天') {
           Text(this.unitText)
             .fontSize(12)
             .fontColor($r('app.color.card_sub'))
@@ -120,7 +151,7 @@ export struct CardSwitchButton {
     .height(28)
     .borderRadius(12)
     .justifyContent(FlexAlign.Center)
-    .backgroundColor(this.ink === '#3A2A1E' ? '#14000000' : '#2EFFFFFF')
+    .backgroundColor(isDarkInkHex(this.ink) ? '#14000000' : '#2EFFFFFF')
     .onClick(() => {
       sendEvent(this, this.op, this.interactive);
     })
@@ -180,7 +211,7 @@ export struct CardFace2x2 {
             .fontColor(this.skinInk)
             .fontFeature('"tnum" on')
             .maxLines(1)
-          if (this.unitText !== '') {
+          if (this.unitText !== '' && this.numberText !== '今天') {
             Text(this.unitText)
               .fontSize(14)
               .fontWeight(FontWeight.Bold)
@@ -233,8 +264,10 @@ export struct CardFace4x2 {
   @Prop muted: boolean = false;
   @Prop eventId: string = '';
   @Prop hasSecond: boolean = false;
+  @Prop caption2: string = '';
   @Prop title2: string = '';
   @Prop number2: string = '';
+  @Prop unit2: string = '';
   @Prop date2: string = '';
   @Prop sub2: string = '';
   @Prop eventId2: string = '';
@@ -245,6 +278,20 @@ export struct CardFace4x2 {
   @Prop skinColorB: string = '#FFFFFF';
   @Prop skinInk: string = '#FFFFFF';
   @Prop interactive: boolean = true;
+
+  private secondHeading(): string {
+    if (this.caption2 !== '') {
+      return `${this.caption2} ${this.title2}`;
+    }
+    return this.title2;
+  }
+
+  private secondUnit(): string {
+    if (this.number2 === '今天') {
+      return '';
+    }
+    return this.unit2 !== '' ? this.unit2 : '天';
+  }
 
   @Builder
   eventBlock(title: string, numberText: string, unitText: string, subText: string, op: string) {
@@ -265,7 +312,7 @@ export struct CardFace4x2 {
             .fontColor(this.skinInk)
             .fontFeature('"tnum" on')
             .maxLines(1)
-          if (unitText !== '') {
+          if (unitText !== '' && numberText !== '今天') {
             Text(unitText)
               .fontSize(13)
               .fontWeight(FontWeight.Medium)
@@ -331,11 +378,11 @@ export struct CardFace4x2 {
           Divider()
             .vertical(true)
             .height('56%')
-            .color(this.skinInk === '#3A2A1E' ? '#26000000' : '#40FFFFFF')
+            .color(isDarkInkHex(this.skinInk) ? '#26000000' : '#40FFFFFF')
             .margin({ left: 4, right: 4 })
 
           Column() {
-            this.eventBlock(this.title2, this.number2, '天', this.date2, 'next2')
+            this.eventBlock(this.secondHeading(), this.number2, this.secondUnit(), this.date2, 'next2')
           }
           .layoutWeight(1)
           .height('100%')

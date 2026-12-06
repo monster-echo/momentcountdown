@@ -1,9 +1,17 @@
 # Build outputs
 build/
 entry/build/
+entry/.test/
+**/.test/
+.test-out/
+audit/
 **/.cxx/
 *.hap
 *.app
+
+# C/C++ tooling
+.clangd
+.clang-tidy
 
 # Dependencies
 oh_modules/

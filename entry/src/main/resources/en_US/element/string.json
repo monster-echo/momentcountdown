@@ -1,0 +1,80 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "Moment Countdown main module: local countdowns, anniversaries, and home screen widgets"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "Moment Countdown"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "Moment Countdown"
+    },
+    {
+      "name": "CardEditAbility_label",
+      "value": "Edit Widget"
+    },
+    {
+      "name": "CardEditAbility_desc",
+      "value": "Choose events and skin for the home screen widget"
+    },
+    {
+      "name": "card_edit_title",
+      "value": "Edit Widget"
+    },
+    {
+      "name": "widget_display_name",
+      "value": "Moment Countdown Widget"
+    },
+    {
+      "name": "widget_1x2_name",
+      "value": "Compact Counter"
+    },
+    {
+      "name": "widget_1x2_desc",
+      "value": "Upcoming event in a single row"
+    },
+    {
+      "name": "widget_2x2_name",
+      "value": "Standard Countdown"
+    },
+    {
+      "name": "widget_2x2_desc",
+      "value": "Title, days, and target date"
+    },
+    {
+      "name": "widget_2x4_name",
+      "value": "Dual Countdown"
+    },
+    {
+      "name": "widget_2x4_desc",
+      "value": "Track two important dates side by side"
+    },
+    {
+      "name": "shortcut_new",
+      "value": "New Event"
+    },
+    {
+      "name": "shortcut_tools",
+      "value": "Date Calculator"
+    },
+    {
+      "name": "shortcut_skins",
+      "value": "Widgets & Skins"
+    },
+    {
+      "name": "widget_empty",
+      "value": "No events yet"
+    },
+    {
+      "name": "widget_deleted",
+      "value": "Event deleted"
+    },
+    {
+      "name": "widget_hint",
+      "value": "Tap to create an event in Moment Countdown"
+    }
+  ]
+}
